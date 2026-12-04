@@ -2,10 +2,16 @@
 (() => {
   'use strict';
 
+  // Two spaces share this app: the garden (the default) and the home (?space=home).
+  // Each space has its own pieces, plans, and templates.
+  const SPACE = new URLSearchParams(location.search).get('space') === 'home' ? 'home' : 'garden';
+  document.documentElement.dataset.space = SPACE;
+  document.querySelector(`.space-switch a[data-space="${SPACE}"]`)?.setAttribute('aria-current', 'page');
   const PX = 24;            // board units per foot
-  const SNAP = 0.5;         // snap step in feet
+  const SNAP = SPACE === 'home' ? 0.25 : 0.5; // snap step in feet: 3 in indoors, 6 in outdoors
   const M = { l: 34, t: 24, r: 14, b: 34 }; // ruler margins in board units
-  const STORE_KEY = 'garden-planner-v1'; // Keep the old key, so that saved plans still load.
+  // The garden keeps its old keys, so that saved plans still load.
+  const STORE_KEY = SPACE === 'home' ? 'good-measure-home-v1' : 'garden-planner-v1';
   const NS = 'http://www.w3.org/2000/svg';
   const BIG_TREES = new Set(['tree']);
   const PEOPLE_UNDERLAYS = new Set(['lounging-blanket', 'sunbathing-towel']);
@@ -16,7 +22,13 @@
   const LAWN_POINTS = [[-7.5, -1], [-4, -3.5], [2, -4.5], [7, -2], [7, 2.5], [1, 4], [-4, 4.5]];
   // Curved shapes with a closed outline. The others are open paths.
   const CLOSED = new Set(['curved-bed', 'lawn']);
-  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS };
+  // Walls start as a closed 12 x 10 ft room. The last point sits on the first, and square line caps close the corner.
+  const WALL_POINTS = [[-6, -5], [6, -5], [6, 5], [-6, 5], [-6, -5]];
+  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS, wall: WALL_POINTS, 'wall-run': [[-4, 0], [4, 0]] };
+  // Point-based shapes made of straight runs with square corners.
+  const SQUARE = new Set(['wall', 'wall-run']);
+  // A room (closed walls) and a single wall share the wall art and settings. Add points to a single wall for a bay.
+  const WALLS = SQUARE;
   const SURFACES = { gravel: 'Gravel', pavers: 'Pavers', stones: 'Stepping stones', bark: 'Bark mulch' };
 
   // A piece with fixed-size styles. Each style: [key, name, art file, w, h]. The first style is the default.
@@ -24,6 +36,13 @@
     const styles = {};
     for (const [k, n, art, w, h] of list) styles[k] = [n, art, w, h];
     return { id, name, w: list[0][3], h: list[0][4], kind: 'image', styles };
+  }
+
+  // A generated piece that comes in fixed sizes. Each size: [key, name, width in inches, depth in inches].
+  function sized(id, name, layer, list) {
+    const styles = {};
+    for (const [k, n, w, h] of list) styles[k] = [n, null, w / 12, h / 12];
+    return { id, name, w: list[0][2] / 12, h: list[0][3] / 12, layer, kind: 'custom', styles, styleLabel: 'Size' };
   }
 
   // Piece catalog. Footprints come from the Figma component library (w, h in feet).
@@ -116,10 +135,54 @@
     },
   ];
 
+  // Home catalog. It starts with furniture that the garden art already covers.
+  const HOME_CATEGORIES = [
+    {
+      index: '', name: 'Structure',
+      pieces: [
+        { id: 'wall', name: 'Room', w: 12, h: 10, layer: 2, kind: 'shape' },
+        { id: 'wall-run', name: 'Wall', w: 8, h: 0.5, layer: 2, kind: 'shape' },
+        { id: 'door', name: 'Door', w: 2.5, h: 3, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom', tieH: w => w + 0.5 },
+        { id: 'window', name: 'Window', w: 3, h: 0.5, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom' },
+        { id: 'opening', name: 'Opening', w: 3, h: 0.5, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom' },
+        { id: 'stairs', name: 'Stairs', w: 3, h: 10, resize: 'both', layer: 1, kind: 'custom', unit: 'ft' },
+      ],
+    },
+    {
+      index: '', name: 'Living',
+      pieces: [
+        styled('sofa', 'Sofa', [['sofa', 'Sofa', 'modular-sofa', 8, 3], ['corner', 'Corner sofa', 'modular-corner', 8, 6], ['single', 'Single seat', 'modular-single-seat', 3, 3]]),
+        ['lounge-chair', 'Armchair', 3, 3],
+        { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Dining',
+      pieces: [
+        sized('dining-set', 'Dining set', 1, [['six-seat', '6 seats, 72″ table', 72, 64], ['four-seat', '4 seats, 48″ table', 48, 64],
+          ['eight-seat', '8 seats, 96″ table', 120, 64], ['round-four', '4 seats, 36″ round', 64, 64], ['round-six', '6 seats, 48″ round', 76, 76]]),
+        { id: 'bench', name: 'Bench', w: 4, h: 1.5, resize: 'length', kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Kitchen',
+      pieces: [
+        { id: 'counter', name: 'Counter', w: 6, h: 25 / 12, resize: 'both', kind: 'custom' },
+        { id: 'island', name: 'Island', w: 6, h: 4, resize: 'both', kind: 'custom' },
+        sized('sink', 'Sink', 2, [['single', 'Single bowl, 30″', 30, 22], ['double', 'Double bowl, 33″', 33, 22]]),
+        sized('range', 'Range', 2, [['30', '30″, 4 burners', 30, 26], ['36', '36″, 6 burners', 36, 26]]),
+        { ...sized('fridge', 'Fridge', 1, [['30', '30″', 30, 30], ['33', '33″', 33, 30], ['36', '36″ French door', 36, 30]]), shallow: 25 },
+        sized('dishwasher', 'Dishwasher', 2, [['24', '24″', 24, 24], ['18', '18″ compact', 18, 24]]),
+      ],
+    },
+  ];
+  const CATALOG = SPACE === 'home' ? HOME_CATEGORIES : CATEGORIES;
+
   // Normalize tuples into piece definitions and build a lookup.
   // Stacking groups: ground surfaces < plantings and objects < fences < parasol < people < large trees.
   const DEFS = {};
-  for (const cat of CATEGORIES) {
+  for (const cat of CATALOG) {
     cat.pieces = cat.pieces.map(p => {
       const def = Array.isArray(p) ? { id: p[0], name: p[1], w: p[2], h: p[3], kind: 'image' } : p;
       if (def.layer === undefined) {
@@ -181,7 +244,12 @@
   /* ---------- Curve math (points in feet) ---------- */
   // Centripetal Catmull-Rom spline through the points, as cubic Bezier segments.
   // The centripetal form keeps turns smooth when the points are not evenly spaced.
-  function segments(pts, closed) {
+  function segments(pts, closed, square = false) {
+    if (square) return pts.slice(1).map((b, i) => {
+      const a = pts[i], c = [a, [0, 1].map(k => a[k] + (b[k] - a[k]) / 3), [0, 1].map(k => a[k] + 2 * (b[k] - a[k]) / 3), b];
+      c.edge = i;
+      return c;
+    });
     if (!closed) return roundSegments(pts);
     const n = pts.length, out = [];
     // An open curve gets a mirrored point past each end, so that the ends get a tangent too.
@@ -253,8 +321,9 @@
     line(cur, pts[n - 1], n - 2);
     return out;
   }
-  function pathD(pts, closed, scale = PX) {
+  function pathD(pts, closed, scale = PX, square = false) {
     const s = p => `${(p[0] * scale).toFixed(1)} ${(p[1] * scale).toFixed(1)}`;
+    if (square) return `M${pts.map(s).join('L')}`;
     const segs = segments(pts, closed);
     return `M${s(pts[0])}` + segs.map(([, c1, c2, p2]) => `C${s(c1)} ${s(c2)} ${s(p2)}`).join('') + (closed ? 'Z' : '');
   }
@@ -263,16 +332,16 @@
     return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
   }
   // Points along the curve, each tagged with the segment it belongs to.
-  function sample(pts, closed, steps = 16) {
+  function sample(pts, closed, steps = 16, square = false) {
     const out = [];
-    segments(pts, closed).forEach((seg, i) => {
+    segments(pts, closed, square).forEach((seg, i) => {
       for (let k = 0; k < steps; k++) out.push({ p: cubic(seg, k / steps), seg: seg.edge ?? i });
     });
     if (!closed) out.push({ p: pts[pts.length - 1], seg: pts.length - 2 });
     return out;
   }
-  function curveLength(pts, closed) {
-    const s = sample(pts, closed).map(o => o.p);
+  function curveLength(pts, closed, square = false) {
+    const s = sample(pts, closed, 16, square).map(o => o.p);
     if (closed) s.push(s[0]);
     let L = 0;
     for (let i = 1; i < s.length; i++) L += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
@@ -294,6 +363,12 @@
 
   /* ---------- Generated art ---------- */
   function shapeInner(type, pts, width, surface, bedFill) {
+    if (WALLS.has(type)) {
+      // A solid wall band. Square caps and miter joins keep every corner square, a closed room too.
+      const d = pathD(pts, false, PX, true), W = width * PX;
+      const common = `d="${d}" fill="none" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"`;
+      return `<path ${common} stroke="#7a6248" stroke-width="${W + 2.5}"/><path ${common} stroke="#d9c6a5" stroke-width="${W}"/>`;
+    }
     if (type === 'lawn') {
       return `<path d="${pathD(pts, true)}" fill="url(#lawn)" stroke="#5f8f5a" stroke-width="2" stroke-linejoin="round"/>`;
     }
@@ -321,7 +396,7 @@
   // A standalone SVG of a curved shape, for library thumbnails and the drag ghost.
   function shapeSvg(type) {
     const pts = SHAPE_POINTS[type];
-    const width = 3, pad = CLOSED.has(type) ? 0.3 : width / 2 + 0.3;
+    const width = WALLS.has(type) ? 0.5 : 3, pad = CLOSED.has(type) ? 0.3 : width / 2 + 0.3;
     const b = ptsBox(pts);
     const x = (b.x0 - pad) * PX, y = (b.y0 - pad) * PX, w = (b.x1 - b.x0 + 2 * pad) * PX, h = (b.y1 - b.y0 + 2 * pad) * PX;
     return `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><defs>${PATTERNS}</defs>${shapeInner(type, pts, width, 'gravel', 'flowers')}</svg>`;
@@ -352,6 +427,35 @@
     return `<path d="${d}" fill="none" stroke="#4d8f6a" stroke-width=".9" stroke-linecap="round"/>`;
   }
 
+  // Shared pieces of furniture art, in board pixels. A chair is 18 in wide and 15 in deep,
+  // and it stands 12 in out from the edge of its table. The angle points from the table to the chair back.
+  const CHAIR_W = 36, CHAIR_D = 30, CHAIR_OUT = 24;
+  function chairArt(cx, cy, angle) {
+    const w = CHAIR_W / 2, d = CHAIR_D / 2;
+    return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${angle - 90})">` +
+      `<rect x="${-w}" y="${-d}" width="${CHAIR_W}" height="${CHAIR_D}" rx="7" fill="#eceef1" stroke="#6b7079" stroke-width="1.3"/>` +
+      `<path d="M${-w + 4} ${d - 5}H${w - 4}" stroke="#6b7079" stroke-width="5" stroke-linecap="round"/>` +
+      `<path d="M${-w + 4} ${d - 5}H${w - 4}" stroke="#d5d9de" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  }
+  const plateArt = (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="none" stroke="#c9ccd1" stroke-width=".7"/>`;
+  // Five round petals around a yellow middle, in the colors of the garden flowers.
+  function flowerArt(x, y) {
+    let p = '';
+    for (let k = 0; k < 5; k++) {
+      const t = (k * 72 - 90) * Math.PI / 180;
+      p += `<circle cx="${(x + Math.cos(t) * 4.5).toFixed(1)}" cy="${(y + Math.sin(t) * 4.5).toFixed(1)}" r="3.6" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8"/>`;
+    }
+    return `<circle cx="${x - 8}" cy="${y + 5}" r="3" fill="#b7d3bf" stroke="#2d6b4f" stroke-width=".8"/>` + p +
+      `<circle cx="${x}" cy="${y}" r="2.4" fill="#f4d27a" stroke="#b98a2e" stroke-width=".7"/>`;
+  }
+  function fruitBowl(x, y) {
+    return `<circle cx="${x}" cy="${y}" r="10" fill="#ffffff" stroke="#6b7079" stroke-width="1"/>` +
+      `<circle cx="${x - 3}" cy="${y - 2}" r="3.4" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8"/>` +
+      `<circle cx="${x + 3.5}" cy="${y - 1}" r="3.4" fill="#f4d27a" stroke="#b98a2e" stroke-width=".8"/>` +
+      `<circle cx="${x}" cy="${y + 3.5}" r="3.4" fill="#b7d3bf" stroke="#2d6b4f" stroke-width=".8"/>`;
+  }
+
   function customSvg(type, wFt, hFt, opts = {}) {
     const W = wFt * PX, H = hFt * PX;
     const open = `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
@@ -371,6 +475,129 @@
       return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
         `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
         `<path d="${planks}" stroke="#b28964" stroke-width=".8" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'door') {
+      // A threshold across the wall, the door leaf standing open, and its swing.
+      const t = 0.5 * PX, y = H - t, r = W - 2;
+      return open + `<rect x="1" y="${y}" width="${W - 2}" height="${t - 1}" fill="#f3e6cf" stroke="#886649" stroke-width="1"/>` +
+        `<path d="M${W - 1} ${y}A${r} ${r} 0 0 0 1 ${y - r}" fill="none" stroke="#886649" stroke-width="1" stroke-dasharray="3 3"/>` +
+        `<rect x="1" y="${y - r}" width="4" height="${r}" rx="1" fill="#e7cca0" stroke="#886649" stroke-width="1.2"/></svg>`;
+    }
+    if (type === 'window') {
+      // A frame across the wall with a double pane of glass.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="#ffffff" stroke="#5f7f8a" stroke-width="1.2"/>` +
+        `<rect x="4" y="${H / 2 - 2.5}" width="${W - 8}" height="5" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'opening') {
+      // A threshold with no door: a gap in the wall.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="#f3e6cf" stroke="#886649" stroke-width="1" stroke-dasharray="4 3"/></svg>`;
+    }
+    if (type === 'stairs') {
+      // Treads about every 10 in, and an arrow that points up the stairs.
+      const n = Math.max(2, Math.round(H / 20));
+      let treads = '';
+      for (let k = 1; k < n; k++) treads += `M2 ${(H * k / n).toFixed(1)}H${W - 2}`;
+      const cx = W / 2;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<path d="${treads}" stroke="#b28964" stroke-width="1"/>` +
+        `<path d="M${cx} ${H - 10}V12M${cx - 6} 20L${cx} 12L${cx + 6} 20" fill="none" stroke="#886649" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    if (type === 'counter' || type === 'island') {
+      // A stone top with soft speckles. A counter has a backsplash along the back edge.
+      // An island has chairs along the front, which stand out past the top, and a bowl of fruit.
+      const top = type === 'island' ? Math.max(PX, H - CHAIR_OUT) : H;
+      let dots = '';
+      for (let k = 0; k < Math.round(W * top / 90); k++) {
+        // An even, random-looking spread (the R2 sequence), so the dots do not form lines.
+        const x = 5 + ((k * 0.7548777 + 0.31) % 1) * (W - 10), y = 7 + ((k * 0.5698403 + 0.17) % 1) * (top - 12);
+        dots += `M${x.toFixed(1)} ${y.toFixed(1)}h${k % 3 ? '.01' : '1.4'}`;
+      }
+      let s = '';
+      if (type === 'island') {
+        const n = Math.max(1, Math.floor(W / (2 * PX)));
+        for (let k = 0; k < n; k++) s += chairArt(W * (k + 0.5) / n, top + CHAIR_OUT - CHAIR_D / 2, 90);
+      }
+      s += `<rect x="1" y="1" width="${W - 2}" height="${top - 2}" rx="2" fill="#ece6da" stroke="#857b6a" stroke-width="1.5"/>` +
+        `<path d="${dots}" stroke="#c4baa7" stroke-width="2" stroke-linecap="round"/>`;
+      if (type === 'counter') s += `<rect x="1" y="1" width="${W - 2}" height="3.5" fill="#d6cdbb" stroke="#857b6a" stroke-width="1"/>`;
+      else s += fruitBowl(W / 2, top / 2);
+      return open + s + '</svg>';
+    }
+    if (type === 'dining-set') {
+      // Chairs first, tucked under the table, then the table top with a plate at each seat and flowers in the middle.
+      const st = opts.style || 'six-seat', round = st.startsWith('round');
+      let chairs = '', plates = '', table;
+      if (round) {
+        const r = (st === 'round-six' ? 48 : 36) / 24 * PX, c = W / 2;
+        const angles = st === 'round-six' ? [30, 90, 150, 210, 270, 330] : [45, 135, 225, 315];
+        for (const a of angles) {
+          const t = a * Math.PI / 180, d = r + CHAIR_OUT - CHAIR_D / 2;
+          chairs += chairArt(c + Math.cos(t) * d, c + Math.sin(t) * d, a);
+          plates += plateArt(c + Math.cos(t) * (r - 10), c + Math.sin(t) * (r - 10));
+        }
+        table = `<circle cx="${c}" cy="${c}" r="${r}" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+          `<circle cx="${c}" cy="${c}" r="${r - 5}" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+        return open + chairs + table + plates + flowerArt(c, c) + '</svg>';
+      }
+      const ends = st === 'eight-seat' ? CHAIR_OUT : 0, x0 = ends + 1, x1 = W - ends - 1, y0 = CHAIR_OUT, y1 = H - CHAIR_OUT;
+      const per = st === 'four-seat' ? 2 : 3, span = x1 - x0;
+      for (let k = 0; k < per; k++) {
+        const x = x0 + span * (k + 0.5) / per;
+        chairs += chairArt(x, y0 - CHAIR_OUT + CHAIR_D / 2, 270) + chairArt(x, y1 + CHAIR_OUT - CHAIR_D / 2, 90);
+        plates += plateArt(x, y0 + 11) + plateArt(x, y1 - 11);
+      }
+      if (ends) {
+        chairs += chairArt(CHAIR_D / 2, H / 2, 180) + chairArt(W - CHAIR_D / 2, H / 2, 0);
+        plates += plateArt(x0 + 11, H / 2) + plateArt(x1 - 11, H / 2);
+      }
+      table = `<rect x="${x0}" y="${y0}" width="${span}" height="${y1 - y0}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="${x0 + 5}" y="${y0 + 5}" width="${span - 10}" height="${y1 - y0 - 10}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+      return open + chairs + table + plates + flowerArt(W / 2, H / 2) + '</svg>';
+    }
+    if (type === 'sink') {
+      // A steel rim with one or two bowls, a drain in each, and a faucet at the back.
+      const two = opts.style === 'double', gap = 3, bw = two ? (W - 8 - gap) / 2 : W - 8;
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e3e7ea" stroke="#6b7079" stroke-width="1.5"/>`;
+      for (let k = 0; k < (two ? 2 : 1); k++) {
+        const x = 4 + k * (bw + gap);
+        s += `<rect x="${x}" y="9" width="${bw}" height="${H - 13}" rx="5" fill="#c9d6dc" stroke="#6b7079" stroke-width="1"/>` +
+          `<circle cx="${x + bw / 2}" cy="${9 + (H - 13) / 2}" r="2.2" fill="#eef2f4" stroke="#6b7079" stroke-width=".8"/>`;
+      }
+      s += `<circle cx="${W / 2}" cy="5" r="2.5" fill="#c9ccd1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W / 2} 6.5V13" stroke="#6b7079" stroke-width="1.6" stroke-linecap="round"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'range') {
+      // A cooktop with burner grates, and a row of knobs along the front.
+      const six = opts.style === '36', cols = six ? 3 : 2, top = H - 9;
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#dfe2e5" stroke="#5b6068" stroke-width="1.5"/>` +
+        `<path d="M2 ${top}H${W - 2}" stroke="#5b6068" stroke-width="1"/>`;
+      for (let c = 0; c < cols; c++) for (let r = 0; r < 2; r++) {
+        const cx = W * (c + 0.5) / cols, cy = 4 + (top - 4) * (r + 0.5) / 2, rr = Math.min(W / cols, (top - 4) / 2) / 2 - 3;
+        s += `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#c3c8cd" stroke="#5b6068" stroke-width="1.1"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${rr * 0.45}" fill="#e5e8ea" stroke="#5b6068" stroke-width=".8"/>`;
+      }
+      const knobs = cols * 2;
+      for (let k = 0; k < knobs; k++) s += `<circle cx="${W * (k + 0.5) / knobs}" cy="${top + 4.5}" r="2" fill="#ffffff" stroke="#5b6068" stroke-width=".8"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'fridge') {
+      // A box with the doors along the front edge. The French door style splits the front in two.
+      const french = opts.style === '36', fy = H - 8;
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#eef1f4" stroke="#5f7f8a" stroke-width="1.5"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${fy - 9}" rx="2" fill="#dde6ea" stroke="#8aa3ab" stroke-width=".8"/>` +
+        `<path d="M2 ${fy}H${W - 2}" stroke="#5f7f8a" stroke-width="1"/>`;
+      s += french
+        ? `<path d="M${W / 2} ${fy}V${H - 2}" stroke="#5f7f8a" stroke-width="1"/>` +
+          `<path d="M${W / 2 - 4} ${fy + 3}V${H - 3}M${W / 2 + 4} ${fy + 3}V${H - 3}" stroke="#5f7f8a" stroke-width="1.6" stroke-linecap="round"/>`
+        : `<path d="M${W - 8} ${fy + 3}V${H - 3}" stroke="#5f7f8a" stroke-width="1.6" stroke-linecap="round"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'dishwasher') {
+      // It sits under the counter, so a dashed outline shows where it is, with the handle at the front.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e3e7ea" fill-opacity=".85" stroke="#6b7079" stroke-width="1.2" stroke-dasharray="4 3"/>` +
+        `<path d="M8 ${H - 5}H${W - 8}" stroke="#6b7079" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M8 8l${W - 16} ${H - 20}M${W - 8} 8l-${W - 16} ${H - 20}" stroke="#b5bcc2" stroke-width=".8"/></svg>`;
     }
     if (type === 'bench') {
       // Wooden slats along the length, with a leg block at each end.
@@ -470,9 +697,10 @@
     return open + `<rect x="1" y="${H / 2 - 2.5}" width="${W - 2}" height="5" fill="#d9bf97" stroke="#8b6a48" stroke-width="1"/>${posts}</svg>`;
   }
   const dataUri = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  const styleSize = (def, style) => {
+  // A piece with a shallow option (a counter-depth fridge) uses the shallow depth when it is on.
+  const styleSize = (def, style, shallow) => {
     const v = def.styles && def.styles[styleOf(def, style)];
-    return v && v[2] ? [v[2], v[3]] : null;
+    return v && v[2] ? [v[2], shallow && def.shallow ? def.shallow / 12 : v[3]] : null;
   };
   const fillsOf = def => (Array.isArray(def.fills) ? def.fills : Object.keys(FILLS));
   const fillFor = (def, f) => (fillsOf(def).includes(f) ? f : fillsOf(def)[0]);
@@ -575,16 +803,17 @@
     if (def && def.shapes && !def.shapes[it.shape]) it.shape = Object.keys(def.shapes)[0];
     if (def && def.roofs && !def.roofs[it.roof]) it.roof = Object.keys(def.roofs)[0];
     if (def && def.surfaces && !def.surfaces[it.surface]) it.surface = Object.keys(def.surfaces)[0];
-    const size = def && !def.resize && styleSize(def, it.style);
+    const size = def && !def.resize && styleSize(def, it.style, it.shallow);
     if (size) [it.w, it.h] = size;
     return it;
   }
 
   /* ---------- State ---------- */
-  const newPlan = () => ({ w: 44, h: 30, items: [] });
+  const newPlan = () => (SPACE === 'home' ? { w: 30, h: 24, items: [] } : { w: 44, h: 30, items: [] });
   let state = load() || { active: 'A', fadeTrees: false, plans: { A: newPlan(), B: newPlan() } };
   // Sun view settings. They stay in this browser and are not part of a plan.
   state.sun = Object.assign({ on: false, lat: 40, north: 0, date: null, minutes: 600 }, state.sun);
+  if (SPACE !== 'garden') { state.sun.on = false; state.fadeTrees = false; } // No sun view or trees indoors.
   if (!/^\d\d-\d\d$/.test(state.sun.date || '')) state.sun.date = new Date().toISOString().slice(5, 10);
   let selected = null;      // uid of the selected item
   let selectedPt = null;    // index of the selected point on a curved shape
@@ -630,7 +859,52 @@
 
   /* ---------- Geometry ---------- */
   const snap = v => Math.round(v / SNAP) * SNAP;
-  const fmt = v => `${+v.toFixed(2)}′`;
+  const fmt = v => {
+    if (SPACE !== 'home') return `${+v.toFixed(2)}′`;
+    const ft = Math.floor(v + 1e-6), inch = Math.round((v - ft) * 12);
+    return inch ? `${ft}′ ${inch}″` : `${ft}′`;
+  };
+  /* ---------- Units ---------- */
+  // Sizes are stored in feet. Indoors, each piece shows the unit that is normal for it:
+  // inches for furniture, appliances, doors, and windows; feet and inches for walls and stairs.
+  const unitOf = def => (SPACE !== 'home' ? 'ft' : def.unit || 'in');
+  function fmtLen(v, unit) {
+    if (unit !== 'in') return fmt(v);
+    const half = Math.round(v * 24), whole = Math.floor(half / 2);
+    return `${whole}${half % 2 ? '½' : ''}″`;
+  }
+  // Read a typed length, in feet. Accepts 30, 30", 30 in, 2' 6", 2'6, 2.5', 6 ft, 23 1/2", and 23½.
+  // A plain number uses the piece's unit. Returns NaN for anything else.
+  function parseLen(text, unit) {
+    let t = String(text).trim().toLowerCase()
+      .replace(/[″“”]/g, '"').replace(/[′’‘]/g, "'")
+      .replace(/½/g, '.5').replace(/¼/g, '.25').replace(/¾/g, '.75')
+      .replace(/\s*(feet|foot|ft)\.?/g, "'").replace(/\s*(inches|inch|in)\.?/g, '"')
+      .replace(/(\d+)\s+(\d+)\/(\d+)/g, (m, a, b, c) => String(+a + b / c))
+      .replace(/(\d+)\/(\d+)/g, (m, b, c) => String(b / c));
+    const m = t.match(/^(?:(\d*\.?\d+)\s*')?\s*(?:(\d*\.?\d+)\s*("?))?$/);
+    if (!m || (m[1] === undefined && m[2] === undefined)) return NaN;
+    if (m[1] !== undefined) return +m[1] + (m[2] !== undefined ? +m[2] / 12 : 0);
+    if (m[3] === '"' || unit === 'in') return +m[2] / 12;
+    return +m[2];
+  }
+  // A size field: a text field with units indoors, a number field in feet outdoors.
+  function sizeInput(id, label, ft, def, min = 1) {
+    if (SPACE !== 'home') {
+      return `<label class="field">${label} (ft)<input id="${id}" type="number" min="${min}" max="200" step="${SNAP}" value="${ft}"></label>`;
+    }
+    const unit = unitOf(def);
+    return `<label class="field">${label}<input id="${id}" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-unit="${unit}" value="${fmtLen(ft, unit)}" aria-describedby="unit-tip"></label>`;
+  }
+  // Read a size field in feet: typed sizes are exact to ½ in indoors, and snap to the grid outdoors.
+  const MIN_SIZE = SPACE === 'home' ? 0.25 : 1;
+  function readSize(input) {
+    const v = SPACE === 'home' ? parseLen(input.value, input.dataset.unit) : +input.value;
+    if (!Number.isFinite(v) || v <= 0) return NaN;
+    const r = SPACE === 'home' ? Math.round(v * 24) / 24 : snap(v);
+    return Math.min(Math.max(r, MIN_SIZE), 200);
+  }
+
   // The size of an item's rotated footprint, in feet.
   function bbox(it) {
     const r = it.rot * Math.PI / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
@@ -688,9 +962,10 @@
     const [ox, oy] = fwd(-it.w / 2, -it.h / 2);
     const x0 = it.cx + ox, y0 = it.cy + oy;
     let [lw, lh] = inv(px - x0, py - y0);
-    lw = Math.min(Math.max(snap(lw), 1), 200);
-    lh = def.resize === 'both' ? Math.min(Math.max(snap(lh), 1), 200) : it.h;
-    if (def.resize === 'uniform') lw = lh = Math.min(Math.max(snap(Math.max(lw, inv(px - x0, py - y0)[1])), 1), 200);
+    lw = Math.min(Math.max(snap(lw), MIN_SIZE), 200);
+    lh = def.resize === 'both' ? Math.min(Math.max(snap(lh), MIN_SIZE), 200) : it.h;
+    if (DEFS[it.type].tieH) lh = DEFS[it.type].tieH(lw);
+    if (def.resize === 'uniform') lw = lh = Math.min(Math.max(snap(Math.max(lw, inv(px - x0, py - y0)[1])), MIN_SIZE), 200);
     it.w = lw; it.h = lh;
     const [hx, hy] = fwd(lw / 2, lh / 2);
     it.cx = x0 + hx; it.cy = y0 + hy;
@@ -768,21 +1043,26 @@
     if (d) el('path', { d, fill: '#1f3a2e' }, host);
   }
 
-  // A compass in the board corner: the north arrow and the sun's direction.
+  // A compass in the board corner: the north arrow, and the sun's direction when the sun view is on.
+  // Click or drag the compass to point north (in steps of 15°).
+  const COMPASS_R = 26;
+  const compassCenter = () => [plan().w * PX - COMPASS_R - 12, COMPASS_R + 12];
   function renderCompass() {
     const host = board.querySelector('#compass');
     if (!host) return;
     host.textContent = '';
     const glow = board.querySelector('#sunglow');
     if (glow) glow.textContent = '';
-    if (!state.sun.on) return;
-    const R = 26, x = plan().w * PX - R - 12, y = R + 12;
-    const g = el('g', { transform: `translate(${x} ${y})` }, host);
+    if (SPACE !== 'garden') return;
+    const R = COMPASS_R, [x, y] = compassCenter();
+    const g = el('g', { transform: `translate(${x} ${y})`, class: 'compass-dial' }, host);
+    el('title', {}, g).textContent = `North is ${state.sun.north}°. Click or drag to point north.`;
     el('circle', { r: R, fill: bc().compass, 'fill-opacity': .9, stroke: bc().border, 'stroke-width': 1.2 }, g);
     const n = el('g', { transform: `rotate(${state.sun.north})` }, g);
     el('path', { d: `M0 ${-R + 5}L5 2L0 -2L-5 2Z`, fill: bc().needle }, n);
     const t = el('text', { y: -R - 4, 'text-anchor': 'middle', class: 'compass-n' }, n);
     t.textContent = 'N';
+    if (!state.sun.on) return;
     const sun = sunNow(), b = (state.sun.north + sun.az) * Math.PI / 180, up = sun.alt >= 1;
     el('circle', { cx: Math.sin(b) * R, cy: -Math.cos(b) * R, r: 6, fill: up ? '#f2b632' : '#9baf96', stroke: '#fff', 'stroke-width': 1.5 }, g);
     if (up) renderSunlight(sun, Math.sin(b), -Math.cos(b), host);
@@ -884,7 +1164,7 @@
   // Other words that find a piece in search: old names and common synonyms.
   const ALIASES = {
     'standing-adult': 'adult', 'walking-adult': 'adult', 'seated-upright': 'adult seated', 'kneeling-gardener': 'gardener kneeling',
-    bbq: 'bbq barbecue', 'curved-path': 'walkway walk sidewalk curved straight path', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
+    bbq: 'bbq barbecue', 'curved-path': 'walkway walk sidewalk curved straight path', wall: 'wall room walls', door: 'door entry', stairs: 'stairs steps staircase', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
     jacuzzi: 'jacuzzi spa', bed: 'bed raised', 'water-feature': 'water feature fountain',
     'lounging-blanket': 'lounging blanket', 'sunbathing-towel': 'sunbathing towel',
     'reclining-in-hammock': 'hammock reclining relaxing', lawn: 'grass turf yard', patio: 'deck timber wood decking pavers concrete gravel',
@@ -898,7 +1178,7 @@
     const q = $('#search').value.trim().toLowerCase();
     const host = $('#categories');
     host.textContent = '';
-    for (const cat of CATEGORIES) {
+    for (const cat of CATALOG) {
       // A match on the section title shows the whole section.
       const catHit = cat.name.toLowerCase().includes(q);
       const pieces = cat.pieces.filter(p => !p.hidden && (!q || catHit || searchText(p).includes(q)));
@@ -960,7 +1240,7 @@
     el('rect', { x: M.l, y: sy, width: 10 * PX, height: 5, fill: 'none', stroke: bc().ruler, 'stroke-width': 1 }, sb);
     el('rect', { x: M.l, y: sy, width: 5 * PX, height: 5, fill: bc().ruler }, sb);
     const st = el('text', { x: M.l + 10 * PX + 8, y: sy + 6, 'font-family': 'Inter, sans-serif', 'font-size': 11, fill: bc().ruler }, sb);
-    st.textContent = '10 ft  ·  prints at ¼″ = 1′';
+    st.innerHTML = '10 ft<tspan class="scale-ratio">  ·  prints at ¼″ = 1′</tspan>';
 
     const plotEl = el('g', { id: 'plot', transform: `translate(${M.l} ${M.t})` }, board);
     el('rect', { width: W, height: H, fill: bc().ground }, plotEl);
@@ -991,7 +1271,7 @@
     el('g', { id: 'sunglow', 'pointer-events': 'none' }, plotEl);
     el('g', { id: 'labels' }, plotEl);
     el('g', { id: 'selection' }, plotEl);
-    el('g', { id: 'compass', 'pointer-events': 'none' }, plotEl);
+    el('g', { id: 'compass' }, plotEl);
     renderLabels();
     renderSelection();
     renderShadows();
@@ -1124,24 +1404,31 @@
     if (!it) { box.innerHTML = ''; return; }
     const def = DEFS[it.type];
     // Fixed-size pieces show their size. Resizable pieces show it in their fields.
-    let body = isShape(it) || def.resize ? '' : `<p class="muted">${fmt(it.w)} × ${fmt(it.h)}</p>`;
+    let body = isShape(it) || def.resize ? '' : `<p class="muted">${fmtLen(it.w, unitOf(def))} × ${fmtLen(it.h, unitOf(def))}</p>`;
     if (CLOSED.has(it.type)) {
       body = `<p class="muted">Area: ${Math.round(curveArea(it.pts))} sq ft<br>Edge: ${Math.round(curveLength(it.pts, true))} ft</p>`;
+    } else if (WALLS.has(it.type)) {
+      const L = curveLength(it.pts, false, true);
+      body = `<p class="muted">Length: ${fmt(Math.round(L * 4) / 4)}</p>` +
+        '<label class="field">Thickness<select id="in-thick">' +
+        [[1 / 3, '4″ (inside wall)'], [0.5, '6″'], [2 / 3, '8″ (outside wall)']].map(([v, n]) => `<option value="${v}"${Math.abs(v - it.width) < 0.01 ? ' selected' : ''}>${n}</option>`).join('') +
+        '</select></label>';
     } else if (it.type === 'curved-path') {
       const L = curveLength(it.pts, false);
       body = `<p class="muted">Length: ${Math.round(L)} ft<br>Area: ${Math.round(L * it.width)} sq ft</p>` +
         cornerField(it) +
-        `<label class="field">Width (ft)<input id="in-pw" type="number" min="1" max="20" step="0.5" value="${it.width}"></label>` +
+        `<label class="field">Width (ft)<input id="in-pw" type="number" min="1" max="20" step="${SNAP}" value="${it.width}"></label>` +
         '<label class="field">Surface<select id="in-surface">' +
         Object.entries(SURFACES).map(([k, v]) => `<option value="${k}"${k === it.surface ? ' selected' : ''}>${v}</option>`).join('') +
         '</select></label>';
     } else if (resizeMode(it) === 'uniform') {
-      body = `<label class="field">${it.type === 'planter' ? 'Diameter' : 'Spread'} (ft)<input id="in-w" type="number" min="1" max="200" step="0.5" value="${it.w}"></label>`;
+      body = sizeInput('in-w', it.type === 'planter' || it.type === 'round-table' ? 'Diameter' : 'Spread', it.w, def) +
+        (SPACE === 'home' ? '<p class="tip" id="unit-tip">Type inches or feet: 30, 30″, or 2′ 6″.</p>' : '');
     } else if (def.resize) {
       body = '<div class="pair">' +
-        `<label class="field">${def.resize === 'length' ? 'Length' : 'Width'} (ft)<input id="in-w" type="number" min="1" max="200" step="0.5" value="${it.w}"></label>` +
-        (def.resize === 'both' ? `<label class="field">Length (ft)<input id="in-h" type="number" min="1" max="200" step="0.5" value="${it.h}"></label>` : '') +
-        '</div>';
+        sizeInput('in-w', def.sizeLabel || (def.resize === 'length' ? 'Length' : 'Width'), it.w, def) +
+        (def.resize === 'both' ? sizeInput('in-h', SPACE === 'home' ? 'Depth' : 'Length', it.h, def) : '') +
+        '</div>' + (SPACE === 'home' ? '<p class="tip" id="unit-tip">Type inches or feet: 30, 30″, or 2′ 6″.</p>' : '');
     }
     if (def.surfaces) {
       body = '<label class="field">Surface<select id="in-surface">' +
@@ -1159,9 +1446,11 @@
         '</select></label>' + body;
     }
     if (def.styles) {
-      body = '<label class="field">Style<select id="in-style">' +
+      body = `<label class="field">${def.styleLabel || 'Style'}<select id="in-style">` +
         Object.entries(def.styles).map(([k, v]) => `<option value="${k}"${k === it.style ? ' selected' : ''}>${v[0]}</option>`).join('') +
-        '</select></label>' + body;
+        '</select></label>' +
+        (def.shallow ? `<label class="check"><input id="in-shallow" type="checkbox"${it.shallow ? ' checked' : ''}> Counter depth (${def.shallow}″ deep)</label>` : '') +
+        body;
     }
     if (def.fills) {
       body = '<label class="field">Fill<select id="in-fill">' +
@@ -1171,7 +1460,7 @@
         body;
     }
     if (state.sun.on && !isShape(it)) {
-      body += `<label class="field">Height (ft)<input id="in-height" type="number" min="0" max="200" step="0.5" value="${heightOf(it)}"></label>`;
+      body += `<label class="field">Height (ft)<input id="in-height" type="number" min="0" max="200" step="${SNAP}" value="${heightOf(it)}"></label>`;
     }
     const tip = isShape(it)
       ? '<p class="tip">Drag a point to reshape. Click the edge to add a point. Select a point and press Delete to remove it.</p>'
@@ -1188,12 +1477,12 @@
       '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
       '<path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/></svg></button>' +
       `</div>${body}` +
-      `<label class="field">Label<input id="in-label" type="text" maxlength="40" placeholder="${it.type === 'building' ? 'For example: Garage' : 'For example: Tomatoes'}"></label>` +
+      `<label class="field">Label<input id="in-label" type="text" maxlength="40" placeholder="${SPACE === 'home' ? 'For example: Reading corner' : it.type === 'building' ? 'For example: Garage' : 'For example: Tomatoes'}"></label>` +
       '<div class="actions">' +
       '<button id="act-rotate">Rotate 45° <kbd>R</kbd></button><button id="act-dup">Duplicate <kbd>⌘D</kbd></button></div>' +
       '<div class="layer-row" role="group" aria-labelledby="arrange-label"><span id="arrange-label">Arrange</span><div><button id="act-front">Bring forward</button><button id="act-back">Send backward</button></div></div>' +
       (it.locked ? '<p class="tip">This piece is locked. To move, resize, rotate, or delete it, click the lock next to its name.</p>'
-        : '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft. The Delete key removes the piece.</p>' + tip);
+        : `<p class="tip">Arrow keys move ${SNAP * 12} in. Shift + arrow moves 5 ft. The Delete key removes the piece.</p>` + tip);
     $('#in-label').value = it.label || '';
     if (it.locked) box.querySelectorAll('input:not(#in-label), select, #act-rotate, #act-delete').forEach(x => { x.disabled = true; });
     $('#act-lock').addEventListener('click', () => edit(i => { if (i.locked) delete i.locked; else i.locked = true; }));
@@ -1203,14 +1492,18 @@
       const input = $('#' + id);
       if (!input) continue;
       input.addEventListener('change', () => {
-        const v = Math.min(Math.max(snap(+input.value || 1), 1), 200);
+        const v = readSize(input);
+        // Anything that is not a length puts the old size back.
+        if (!Number.isFinite(v)) { renderInspector(); toast('Type a size such as 30, 30″, or 2′ 6″.'); return; }
         edit(i => {
           if (id === 'in-w') i.w = v; else i.h = v;
           if (resizeMode(i) === 'uniform') i.h = i.w;
+          if (DEFS[i.type].tieH) i.h = DEFS[i.type].tieH(i.w);
           place(i, i.cx, i.cy);
         });
       });
     }
+    $('#in-thick')?.addEventListener('change', e => edit(i => { i.width = +e.target.value; }));
     $('#in-pw')?.addEventListener('change', e => {
       const v = Math.min(Math.max(snap(+e.target.value || 1), 1), 20);
       edit(i => { i.width = v; });
@@ -1220,10 +1513,18 @@
       edit(i => { i.height = v; });
     });
     $('#in-fill')?.addEventListener('change', e => edit(i => { i.fill = e.target.value; }));
+    $('#in-shallow')?.addEventListener('change', e => edit(i => {
+      if (e.target.checked) i.shallow = true; else delete i.shallow;
+      // Keep the back edge in place, so a fridge against a wall stays against it.
+      const oldH = i.h, t = (i.rot || 0) * Math.PI / 180;
+      [i.w, i.h] = styleSize(DEFS[i.type], i.style, i.shallow);
+      const d = (i.h - oldH) / 2;
+      place(i, i.cx - Math.sin(t) * d, i.cy + Math.cos(t) * d);
+    }));
     $('#in-raised')?.addEventListener('change', e => edit(i => { i.raised = e.target.checked; }));
     $('#in-style')?.addEventListener('change', e => edit(i => {
       i.style = e.target.value;
-      const size = !DEFS[i.type].resize && styleSize(DEFS[i.type], i.style);
+      const size = !DEFS[i.type].resize && styleSize(DEFS[i.type], i.style, i.shallow);
       if (size) { [i.w, i.h] = size; place(i, i.cx, i.cy); }
     }));
     $('#in-roof')?.addEventListener('change', e => edit(i => { i.roof = e.target.value; }));
@@ -1347,6 +1648,7 @@
     if (def.kind === 'shape') {
       const pts = SHAPE_POINTS[type];
       it = { uid: uid(), type, pts: pts.map(p => [...p]), label: '' };
+      if (WALLS.has(type)) it.width = 0.5;
       if (type === 'curved-path') { it.width = 3; it.surface = 'gravel'; }
       if (def.fills) it.fill = 'flowers';
     } else {
@@ -1377,7 +1679,7 @@
   }
   // On a path, a point that is near the line of a neighbor snaps onto it, so that runs are straight and corners square.
   function alignPt(it, i, p) {
-    if (it.type !== 'curved-path') return p;
+    if (it.type !== 'curved-path' && !WALLS.has(it.type)) return p;
     const q = [...p];
     for (const n of [it.pts[i - 1], it.pts[i + 1]]) {
       if (!n) continue;
@@ -1390,7 +1692,7 @@
   function tryInsertPoint(it, f) {
     const closed = CLOSED.has(it.type);
     let best = null;
-    for (const s of sample(it.pts, closed, 24)) {
+    for (const s of sample(it.pts, closed, 24, SQUARE.has(it.type))) {
       const d = Math.hypot(s.p[0] - f.x, s.p[1] - f.y);
       if (!best || d < best.d) best = { ...s, d };
     }
@@ -1406,6 +1708,13 @@
   }
 
   /* ---------- Pointer handling ---------- */
+  // Point north toward the pointer, seen from the center of the compass.
+  function setNorthFrom(e) {
+    const f = toFeet(e), [cx, cy] = compassCenter();
+    const deg = Math.atan2(f.x * PX - cx, -(f.y * PX - cy)) * 180 / Math.PI;
+    const north = ((Math.round(deg / 15) * 15) % 360 + 360) % 360;
+    if (north !== state.sun.north) sunSet({ north });
+  }
   function toFeet(e) {
     const pt = board.createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
@@ -1418,6 +1727,12 @@
 
   board.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
+    if (e.target.closest('.compass-dial')) {
+      drag = { mode: 'compass' };
+      setNorthFrom(e);
+      e.preventDefault();
+      return;
+    }
     const ptHandle = e.target.closest('[data-pt]');
     const handle = e.target.closest('[data-handle]');
     const g = e.target.closest('.piece');
@@ -1451,6 +1766,7 @@
 
   board.addEventListener('pointermove', e => {
     if (!drag) return;
+    if (drag.mode === 'compass') { setNorthFrom(e); return; }
     const f = toFeet(e), it = drag.it;
     if (drag.mode === 'move') {
       const ox = it.cx, oy = it.cy;
@@ -1731,7 +2047,7 @@
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `good-measure-plan-${state.active.toLowerCase()}.png`;
+      a.download = `good-measure-${SPACE}-plan-${state.active.toLowerCase()}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
@@ -1745,11 +2061,25 @@
     board.style.height = `${vh / PX / 4}in`;
   });
   window.addEventListener('afterprint', () => { board.style.width = ''; board.style.height = ''; boardMode = null; renderBoard(); });
+  // Print the board alone. "scale" prints at ¼″ = 1′ (24 CSS px per foot is 0.25 in). "fit" fills the page.
+  // The page turns to landscape for a wide plan and to portrait for a tall one.
+  function printBoard(mode) {
+    const [vw, vh] = boardSize();
+    let page = $('#page-style');
+    if (!page) { page = document.createElement('style'); page.id = 'page-style'; document.head.appendChild(page); }
+    page.textContent = `@page { size: ${vw >= vh ? 'landscape' : 'portrait'}; margin: .4in; }`;
+    document.body.classList.add('print-' + mode);
+    board.style.setProperty('--print-w', `${vw}px`);
+    const done = () => { document.body.classList.remove('print-scale', 'print-fit'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+  }
   $('#print').onclick = () => {
     const [vw, vh] = boardSize();
     alert(`At ¼″ = 1′, this plan prints ${(vw / PX / 4).toFixed(1)} × ${(vh / PX / 4).toFixed(1)} in. In the print dialog, set the scale to 100%. Use larger paper if the plan does not fit.`);
-    window.print();
+    printBoard('scale');
   };
+  $('#print-fit').onclick = () => printBoard('fit');
 
   /* ---------- Share links ---------- */
   // The plan travels in the URL fragment (after #), which browsers never send to the server.
@@ -1783,6 +2113,7 @@
         const pts = i.pts.filter(p => Array.isArray(p)).slice(0, 200).map(p => typeof p[2] === 'number' && i.type === 'curved-path' ? [num(p[0], 0, w, 0), num(p[1], 0, h, 0), num(p[2], 0, 100, 0)] : [num(p[0], 0, w, 0), num(p[1], 0, h, 0)]);
         if (pts.length < (CLOSED.has(i.type) ? 3 : 2)) continue;
         Object.assign(base, { pts });
+        if (WALLS.has(i.type)) base.width = num(i.width, 0.25, 2, 0.5);
         if (i.type === 'curved-path') Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
         if (def.fills) base.fill = FILLS[i.fill] ? i.fill : 'flowers';
       } else {
@@ -1798,7 +2129,8 @@
         if (def.roofs) base.roof = def.roofs[i.roof] ? i.roof : Object.keys(def.roofs)[0];
         if (def.surfaces) base.surface = def.surfaces[i.surface] ? i.surface : Object.keys(def.surfaces)[0];
         if (resizeMode(base) === 'uniform') base.h = base.w;
-        const size = !def.resize && styleSize(def, base.style);
+        if (def.shallow && i.shallow === true) base.shallow = true;
+        const size = !def.resize && styleSize(def, base.style, base.shallow);
         if (size) [base.w, base.h] = size;
         if (def.raisable) base.raised = i.raised === true;
         if (i.height !== undefined && Number.isFinite(+i.height)) base.height = num(i.height, 0, 200, 0);
@@ -1819,7 +2151,7 @@
 
   $('#share').onclick = async () => {
     if (!plan().items.length) { toast('Plant a few pieces before you share this plan.'); return; }
-    const url = `${location.origin}${location.pathname}#plan=${await encodePlan(plan())}`;
+    const url = `${location.origin}${location.pathname}${location.search}#plan=${await encodePlan(plan())}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ title: 'Garden plan', url });
@@ -1840,7 +2172,7 @@
       incoming = await decodePlan(m[1]);
     } catch {
       toast('This share link is damaged or incomplete. Ask for a new link.');
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', location.pathname + location.search);
       return;
     }
     offerPlan(incoming, 'Someone shared a garden plan with you.', 'The shared plan is now growing in Plan {p}. 🌱');
@@ -1859,7 +2191,7 @@
   function closeIncoming() {
     incoming = null;
     $('#shared-banner').hidden = true;
-    if (location.hash) history.replaceState(null, '', location.pathname);
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   }
   function offerPlan(data, title, done) {
     incoming = data;
@@ -1883,8 +2215,8 @@
 
   /* ---------- Plan files and templates ---------- */
   // A plan file is the plan as JSON. A template is the same data with a name, kept in this browser.
-  const TEMPLATE_KEY = 'garden-planner-templates';
-  const planData = (p, kind, name) => ({ app: 'good-measure', kind, v: 1, ...(name ? { name } : {}), w: p.w, h: p.h,
+  const TEMPLATE_KEY = SPACE === 'home' ? 'good-measure-home-templates' : 'garden-planner-templates';
+  const planData = (p, kind, name) => ({ app: 'good-measure', space: SPACE, kind, v: 1, ...(name ? { name } : {}), w: p.w, h: p.h,
     items: p.items.map(({ uid: _u, ...rest }) => rest) });
   const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan';
   function downloadJson(name, data) {
@@ -1922,7 +2254,7 @@
   }
   const fileMenu = $('#file-menu');
   $('#save-file').onclick = () => {
-    downloadJson(`good-measure-plan-${state.active.toLowerCase()}.json`, planData(plan(), 'plan'));
+    downloadJson(`good-measure-${SPACE}-plan-${state.active.toLowerCase()}.json`, planData(plan(), 'plan'));
     toast(`Plan ${state.active} is saved as a file. Open it later from File > Open file.`);
   };
   $('#open-file').onclick = () => $('#file-input').click();
@@ -1933,6 +2265,11 @@
     let d, data;
     try {
       d = JSON.parse(await file.text());
+      if (d && d.app === 'good-measure' && (d.space || 'garden') !== SPACE) {
+        const other = (d.space || 'garden') === 'home' ? 'Home' : 'Garden';
+        toast(`This is a ${other} plan. Switch to ${other} at the top of the page, then open the file there.`);
+        return;
+      }
       data = cleanPlan(d);
     } catch {
       toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download file.');
@@ -1966,7 +2303,7 @@
       offerPlan(data, `Start a plan from the template “${t.name}”.`, `Plan {p} now starts from “${t.name}”. Add your ideas on top.`);
     } else if (b.dataset.tplDl) {
       const { id: _id, ...data } = t;
-      downloadJson(`good-measure-template-${slug(t.name)}.json`, data);
+      downloadJson(`good-measure-${SPACE}-template-${slug(t.name)}.json`, data);
     } else if (confirm(`Delete the template “${t.name}” from this browser? Plans that started from it do not change. This cannot be undone.`)) {
       saveTemplates(list.filter(x => x !== t));
       renderTemplates();

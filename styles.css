@@ -268,12 +268,16 @@ button.toggle[aria-pressed="true"]::before { content: "✓ "; font-weight: 600; 
 
 /* Print: board only, at true scale */
 @media print {
-  @page { size: landscape; margin: .4in; }
   body { background: #fff; padding: 0; }
   .appbar, .toolbar, .library, .side, .footnote, .board-head { display: none !important; }
   .workspace { display: block; }
   .board-panel { padding: 0; }
   .board-wrap { background: none; padding: 0; }
+  /* To scale: the board gets its true width, so that 24 px (¼ in) is one foot. */
+  body.print-scale #board { width: var(--print-w); max-width: none; height: auto; }
+  /* To fit: the board fills the page width, but never runs past the page height. */
+  body.print-fit #board { width: 100%; height: auto; max-height: 96vh; }
+  body.print-fit .scale-ratio { display: none; }
 }
 
 /* Share */
@@ -367,3 +371,13 @@ button.theme-toggle:hover svg, button.theme-toggle:focus-visible svg { transform
 
 /* The sun's path for the day, along the board edge. */
 .sun-path { fill: none; stroke: #e39b1c; stroke-width: 4; stroke-dasharray: 0.1 10; stroke-linecap: round; opacity: .85; pointer-events: none; }
+
+/* Space switch: Garden or Home. The current space reads as selected. */
+.space-switch { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 999px; margin-left: 24px; margin-right: auto; }
+.space-switch a { padding: 6px 16px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.space-switch a:hover { color: var(--ink); }
+html[data-space="garden"] .space-switch a[data-space="garden"],
+html[data-space="home"] .space-switch a[data-space="home"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+/* The sun view and tree fading are for the garden only. */
+html[data-space="home"] #trees, html[data-space="home"] #sun, html[data-space="home"] #sun-panel { display: none !important; }
+.compass-dial { cursor: pointer; }
