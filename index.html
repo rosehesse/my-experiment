@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Good Measure: A little space for big ideas</title>
-  <link rel="icon" href="logo.svg?v=5" type="image/svg+xml">
+  <link rel="icon" href="logo.svg?v=6" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
@@ -15,11 +15,11 @@
       document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=85">
+  <link rel="stylesheet" href="styles.css?v=86">
 </head>
 <body>
   <header class="appbar">
-    <div class="brand"><img src="logo.svg?v=5" alt="" width="52" height="52"><div><h1>Good Measure</h1><p class="tagline">A little space for big ideas</p></div></div>
+    <div class="brand"><img src="logo.svg?v=6" alt="" width="46" height="54"><div><h1>Good Measure</h1><p class="tagline">A little space for big ideas</p></div></div>
     <div class="appbar-end">
       <button id="theme" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
     </div>
@@ -34,6 +34,18 @@
       <button id="copy" class="quiet copy-btn">Copy to Plan B</button>
     </div>
     <div class="output">
+      <details class="menu" id="file-menu">
+        <summary>File</summary>
+        <div class="menu-list">
+          <button id="open-file">Open plan file…</button>
+          <button id="save-file">Download plan file</button>
+          <hr>
+          <button id="save-template">Save as template…</button>
+          <p class="menu-label">Start from a template</p>
+          <div id="template-list"></div>
+        </div>
+      </details>
+      <input type="file" id="file-input" accept=".json,application/json" hidden>
       <details class="menu">
         <summary>Export</summary>
         <div class="menu-list">
@@ -46,8 +58,8 @@
     </div>
   </div>
 
-  <div id="shared-banner" class="banner" role="region" aria-label="Shared plan" hidden>
-    <p><strong>Someone shared a garden plan with you.</strong> <span id="shared-info"></span> Where do you want to open it?</p>
+  <div id="shared-banner" class="banner" role="region" aria-label="Incoming plan" hidden>
+    <p><strong id="shared-title">Someone shared a garden plan with you.</strong> <span id="shared-info"></span> Where do you want to open it?</p>
     <div class="banner-actions">
       <button data-into="A">Open in Plan A</button>
       <button data-into="B">Open in Plan B</button>
@@ -115,9 +127,9 @@
     <p class="credit">Grown by <a href="https://rosehesse.com" target="_blank" rel="noopener">Rose</a> <span class="sprout" aria-hidden="true">🌱</span></p>
   </footer>
 
-  <script src="bed-art.js?v=85"></script>
-  <script src="sun.js?v=85"></script>
-  <script src="zip-lat.js?v=85"></script>
-  <script src="app.js?v=85"></script>
+  <script src="bed-art.js?v=86"></script>
+  <script src="sun.js?v=86"></script>
+  <script src="zip-lat.js?v=86"></script>
+  <script src="app.js?v=86"></script>
 </body>
 </html>

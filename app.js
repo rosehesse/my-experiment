@@ -933,7 +933,7 @@
 
   function pieceEl(it) {
     const def = DEFS[it.type];
-    const g = el('g', { class: 'piece' + (def.bigTree ? ' big-tree' : '') + (isShape(it) ? ' shape' : ''), 'data-uid': it.uid });
+    const g = el('g', { class: 'piece' + (def.bigTree ? ' big-tree' : '') + (isShape(it) ? ' shape' : '') + (it.locked ? ' locked' : ''), 'data-uid': it.uid });
     if (isShape(it)) {
       g.innerHTML = shapeInner(it.type, it.pts, it.width, it.surface, it.fill);
     } else {
@@ -992,6 +992,7 @@
     if (isShape(it)) {
       const closed = CLOSED.has(it.type);
       el('path', { d: `M${it.pts.map(p => `${p[0] * PX} ${p[1] * PX}`).join('L')}${closed ? 'Z' : ''}`, class: 'sel-poly' }, host);
+      if (it.locked) { const b = ptsBox(it.pts); lockBadge(host, b.x1 * PX, b.y0 * PX); return; }
       it.pts.forEach((p, i) => {
         el('circle', { cx: p[0] * PX, cy: p[1] * PX, r: 7, class: 'handle pt' + (i === selectedPt ? ' active' : ''), 'data-pt': i }, host);
       });
@@ -999,10 +1000,18 @@
     }
     const g = el('g', { transform: transformFor(it) }, host);
     const W = it.w * PX, H = it.h * PX;
-    el('rect', { x: -3, y: -3, width: W + 6, height: H + 6, rx: 4, class: 'sel-box' }, g);
+    el('rect', { x: -3, y: -3, width: W + 6, height: H + 6, rx: 4, class: 'sel-box' + (it.locked ? ' locked' : '') }, g);
+    if (it.locked) { lockBadge(g, W + 3, -3); return; }
     const def = DEFS[it.type];
     if (def.resize === 'both' || def.resize === 'uniform') el('circle', { cx: W, cy: H, r: 7, class: 'handle', 'data-handle': '1' }, g);
     if (def.resize === 'length') el('circle', { cx: W, cy: H / 2, r: 7, class: 'handle ew', 'data-handle': '1' }, g);
+  }
+
+  // A small lock at the corner of the selection, so that a locked piece explains why it does not move.
+  function lockBadge(host, x, y) {
+    const g = el('g', { transform: `translate(${x} ${y})`, class: 'lock-badge', 'aria-hidden': 'true' }, host);
+    el('circle', { r: 10 }, g);
+    el('path', { d: 'M-4 -1h8v6h-8zM-2.5 -1v-2.5a2.5 2.5 0 0 1 5 0V-1' }, g);
   }
 
   /* ---------- Inspector ---------- */
@@ -1103,9 +1112,13 @@
       '<div class="actions">' +
       '<button id="act-rotate">Rotate 45° <kbd>R</kbd></button><button id="act-dup">Duplicate <kbd>⌘D</kbd></button></div>' +
       '<div class="layer-row" role="group" aria-labelledby="arrange-label"><span id="arrange-label">Arrange</span><div><button id="act-front">Bring forward</button><button id="act-back">Send backward</button></div></div>' +
+      `<label class="check lock-row"><input id="in-lock" type="checkbox"${it.locked ? ' checked' : ''}> Lock in place</label>` +
       '<button id="act-delete" class="danger block">Delete</button>' +
-      '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft.</p>' + tip;
+      (it.locked ? '<p class="tip">This piece is locked. Unlock it to move, resize, rotate, or delete it.</p>'
+        : '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft.</p>' + tip);
     $('#in-label').value = it.label || '';
+    if (it.locked) box.querySelectorAll('input:not(#in-label):not(#in-lock), select, #act-rotate, #act-delete').forEach(x => { x.disabled = true; });
+    $('#in-lock').addEventListener('change', e => edit(i => { if (e.target.checked) i.locked = true; else delete i.locked; }));
 
     $('#in-label').addEventListener('change', e => edit(i => { i.label = e.target.value.trim(); }));
     for (const id of ['in-w', 'in-h']) {
@@ -1161,6 +1174,7 @@
     selected = id;
   }
   const rotateSelected = () => edit(it => {
+    if (it.locked) return;
     if (isShape(it)) {
       const [cx, cy] = center(it);
       const k = Math.SQRT1_2, r2 = v => Math.round(v * 100) / 100;
@@ -1177,6 +1191,7 @@
     checkpoint();
     const copy = JSON.parse(JSON.stringify(it));
     copy.uid = uid();
+    delete copy.locked; // A copy starts free to move.
     const [cx, cy] = center(it);
     place(copy, cx + 1, cy + 1);
     plan().items.push(copy);
@@ -1204,7 +1219,7 @@
   }
   function deleteSelected() {
     const it = selected && find(selected);
-    if (!it) return;
+    if (!it || it.locked) return;
     const gone = board.querySelector(`[data-uid="${it.uid}"]`)?.cloneNode(true);
     checkpoint();
     plan().items = plan().items.filter(i => i !== it);
@@ -1215,7 +1230,7 @@
   function deletePoint() {
     const it = selected && find(selected);
     const min = it && CLOSED.has(it.type) ? 3 : 2;
-    if (!it || selectedPt === null || it.pts.length <= min) return false;
+    if (!it || it.locked || selectedPt === null || it.pts.length <= min) return false;
     checkpoint();
     it.pts.splice(selectedPt, 1);
     selectedPt = null;
@@ -1304,6 +1319,7 @@
       const wasSelected = selected === it.uid;
       select(it.uid);
       selectedPt = null;
+      if (it.locked) { renderSelection(); renderInspector(); e.preventDefault(); return; }
       const f = toFeet(e);
       drag = isShape(it)
         ? { mode: 'shape', it, start: f, from: it.pts.map(p => [...p]), before, moved: false, wasSelected }
@@ -1438,6 +1454,7 @@
     const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (moves[e.key]) {
       e.preventDefault();
+      if (it.locked) return;
       const [mx, my] = moves[e.key];
       edit(i => {
         if (isShape(i) && selectedPt !== null) i.pts[selectedPt] = clampPt(i.pts[selectedPt][0] + mx, i.pts[selectedPt][1] + my);
@@ -1633,7 +1650,10 @@
   }
   async function decodePlan(s) {
     const json = new TextDecoder().decode(await pipe(fromB64Url(s), new DecompressionStream('deflate-raw')));
-    const d = JSON.parse(json);
+    return cleanPlan(JSON.parse(json));
+  }
+  // Check plan data from a link, a file, or a template. Unknown fields are dropped and numbers are clamped.
+  function cleanPlan(d) {
     if (!(d && d.v === 1 && Array.isArray(d.items))) throw new Error('Not a plan');
     const w = Math.min(Math.max(Math.round(+d.w) || 44, 5), 200), h = Math.min(Math.max(Math.round(+d.h) || 30, 5), 200);
     // Rebuild each item from known fields only, with numbers checked.
@@ -1669,6 +1689,7 @@
         if (def.raisable) base.raised = i.raised === true;
         if (i.height !== undefined && Number.isFinite(+i.height)) base.height = num(i.height, 0, 200, 0);
       }
+      if (i.locked === true) base.locked = true;
       items.push(base);
     }
     return { w, h, items };
@@ -1708,8 +1729,17 @@
       history.replaceState(null, '', location.pathname);
       return;
     }
-    $('#shared-info').textContent = `It has ${incoming.items.length} pieces on a ${incoming.w}′ × ${incoming.h}′ board. It replaces the plan you choose, and you can undo this.`;
+    offerPlan(incoming, 'Someone shared a garden plan with you.', 'The shared plan is now growing in Plan {p}. 🌱');
+  }
+  // Ask which plan to replace. The board changes only after a choice.
+  let incomingDone = '';
+  function offerPlan(data, title, done) {
+    incoming = data;
+    incomingDone = done;
+    $('#shared-title').textContent = title;
+    $('#shared-info').textContent = `It has ${data.items.length} pieces on a ${data.w}′ × ${data.h}′ board. It replaces the plan you choose, and you can undo this.`;
     $('#shared-banner').hidden = false;
+    $('#shared-banner button[data-into]').focus();
   }
   $('#shared-banner').addEventListener('click', e => {
     const into = e.target.closest('[data-into]')?.dataset.into;
@@ -1720,13 +1750,105 @@
       state.active = into;
       select(null);
       save(); renderAll();
-      toast(`The shared plan is now growing in Plan ${into}. 🌱`);
+      toast(incomingDone.replace('{p}', into));
     }
     incoming = null;
     $('#shared-banner').hidden = true;
-    history.replaceState(null, '', location.pathname);
+    if (location.hash) history.replaceState(null, '', location.pathname);
   });
   window.addEventListener('hashchange', checkSharedLink);
+
+  /* ---------- Plan files and templates ---------- */
+  // A plan file is the plan as JSON. A template is the same data with a name, kept in this browser.
+  const TEMPLATE_KEY = 'garden-planner-templates';
+  const planData = (p, kind, name) => ({ app: 'good-measure', kind, v: 1, ...(name ? { name } : {}), w: p.w, h: p.h,
+    items: p.items.map(({ uid: _u, ...rest }) => rest) });
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan';
+  function downloadJson(name, data) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function loadTemplates() {
+    try { const t = JSON.parse(localStorage.getItem(TEMPLATE_KEY)); return Array.isArray(t) ? t : []; } catch { return []; }
+  }
+  function saveTemplates(list) {
+    try { localStorage.setItem(TEMPLATE_KEY, JSON.stringify(list)); return true; } catch { return false; }
+  }
+  function addTemplate(name, p) {
+    const list = loadTemplates();
+    list.unshift({ id: uid(), ...planData(p, 'template', name) });
+    if (!saveTemplates(list)) { toast('This browser is out of space for templates. Download one and delete it here to make room.'); return false; }
+    renderTemplates();
+    return true;
+  }
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ICON_DOWN = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/></svg>';
+  const ICON_X = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>';
+  function renderTemplates() {
+    const list = loadTemplates();
+    $('#template-list').innerHTML = list.length
+      ? list.map(t => `<div class="tpl-row"><button class="tpl-use" data-tpl-use="${t.id}">${esc(t.name)}</button>` +
+        `<button class="tpl-icon" data-tpl-dl="${t.id}" aria-label="Download ${esc(t.name)}" title="Download">${ICON_DOWN}</button>` +
+        `<button class="tpl-icon" data-tpl-del="${t.id}" aria-label="Delete ${esc(t.name)}" title="Delete">${ICON_X}</button></div>`).join('')
+      : '<p class="menu-empty">No templates yet. Lay out a site, then save it as a template.</p>';
+  }
+  const fileMenu = $('#file-menu');
+  $('#save-file').onclick = () => {
+    downloadJson(`good-measure-plan-${state.active.toLowerCase()}.json`, planData(plan(), 'plan'));
+    toast(`Plan ${state.active} is saved as a file. Open it later from File > Open plan file.`);
+  };
+  $('#open-file').onclick = () => $('#file-input').click();
+  $('#file-input').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let d, data;
+    try {
+      d = JSON.parse(await file.text());
+      data = cleanPlan(d);
+    } catch {
+      toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download plan file.');
+      return;
+    }
+    if (d.kind === 'template') {
+      const name = String(d.name || file.name.replace(/\.json$/i, '')).slice(0, 40);
+      if (addTemplate(name, data)) toast(`The template “${name}” is saved in File > Start from a template.`);
+      offerPlan(data, `Start a plan from the template “${name}”.`, `Plan {p} now starts from “${name}”.`);
+    } else {
+      offerPlan(data, `Open the plan file “${file.name}”.`, `Plan {p} now has the plan from “${file.name}”.`);
+    }
+  });
+  $('#save-template').onclick = () => {
+    fileMenu.open = false;
+    if (!plan().items.length) { toast('Place a few pieces first, for example the lot and the buildings. Then save them as a template.'); return; }
+    const name = (window.prompt('Name this template. For example: Client A, base layout', '') || '').trim().slice(0, 40);
+    if (!name) return;
+    if (addTemplate(name, plan())) toast(`Saved the template “${name}”. Start a plan from it in File > Start from a template.`);
+  };
+  $('#template-list').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const list = loadTemplates();
+    const t = list.find(x => x.id === (b.dataset.tplUse || b.dataset.tplDl || b.dataset.tplDel));
+    if (!t) return;
+    fileMenu.open = false;
+    if (b.dataset.tplUse) {
+      let data;
+      try { data = cleanPlan(t); } catch { toast('This template is damaged. Delete it and save it again.'); return; }
+      offerPlan(data, `Start a plan from the template “${t.name}”.`, `Plan {p} now starts from “${t.name}”. Add your ideas on top.`);
+    } else if (b.dataset.tplDl) {
+      const { id: _id, ...data } = t;
+      downloadJson(`good-measure-template-${slug(t.name)}.json`, data);
+    } else if (confirm(`Delete the template “${t.name}” from this browser? Plans that started from it do not change. This cannot be undone.`)) {
+      saveTemplates(list.filter(x => x !== t));
+      renderTemplates();
+      toast(`Deleted the template “${t.name}”.`);
+    }
+  });
+  renderTemplates();
 
   $('#search').addEventListener('input', renderLibrary);
 

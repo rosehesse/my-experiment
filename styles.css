@@ -125,6 +125,14 @@ button.quiet:hover { background: var(--card-hover); }
 }
 .menu-list button { border: 0; text-align: left; background: none; }
 .menu-list button:hover { background: var(--card-hover); }
+.menu-list hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
+#file-menu .menu-list { min-width: 260px; }
+.menu-label { margin: 6px 12px 2px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.menu-empty { margin: 4px 12px 8px; font-size: 13px; color: var(--ink-3); max-width: 236px; }
+.tpl-row { display: flex; align-items: center; gap: 2px; }
+.tpl-row .tpl-use { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-list .tpl-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--ink-3); }
+.menu-list .tpl-icon:hover { color: var(--ink); }
 
 /* Workspace */
 /* Like Figma: white panels on each side, and the board on a gray canvas between them. */
@@ -193,6 +201,10 @@ button.toggle[aria-pressed="true"]::before { content: "✓ "; font-weight: 600; 
   pointer-events: none;
 }
 .sel-box { fill: none; stroke: var(--board-ink); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+.sel-box.locked { stroke-dasharray: none; stroke-width: 1.5; }
+.lock-badge circle { fill: var(--board-ink); }
+.lock-badge path { fill: none; stroke: var(--panel); stroke-width: 1.6; stroke-linejoin: round; }
+.piece.locked { cursor: default; }
 .handle { fill: #fff; stroke: var(--board-ink); stroke-width: 2; cursor: nwse-resize; }
 .handle.ew { cursor: ew-resize; }
 .handle.pt { cursor: move; }
@@ -296,6 +308,7 @@ button.primary:hover { background: var(--accent-hover); border-color: var(--acce
 @media print { .banner, .toast { display: none !important; } }
 .inspector .check { display: flex; align-items: center; gap: 8px; margin: 12px 0; cursor: pointer; }
 .inspector .check input { width: 16px; height: 16px; min-height: 0; accent-color: var(--accent); }
+.inspector .lock-row { margin: 12px 0 4px; color: var(--ink); }
 
 /* Sun and shade */
 .sun-row { display: flex; align-items: center; gap: 10px; }
