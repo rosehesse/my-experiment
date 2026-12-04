@@ -16,10 +16,7 @@
   const LAWN_POINTS = [[-7.5, -1], [-4, -3.5], [2, -4.5], [7, -2], [7, 2.5], [1, 4], [-4, 4.5]];
   // Curved shapes with a closed outline. The others are open paths.
   const CLOSED = new Set(['curved-bed', 'lawn']);
-  const STRAIGHT_POINTS = [[-6, -3], [3, -3], [3, 4]];
-  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, 'straight-path': STRAIGHT_POINTS, lawn: LAWN_POINTS };
-  // Walkways. A straight path has square corners. The two types share width, surface, and controls.
-  const PATHS = new Set(['curved-path', 'straight-path']);
+  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS };
   const SURFACES = { gravel: 'Gravel', pavers: 'Pavers', stones: 'Stepping stones', bark: 'Bark mulch' };
 
   // A piece with fixed-size styles. Each style: [key, name, art file, w, h]. The first style is the default.
@@ -37,8 +34,7 @@
       pieces: [
         { id: 'patio', name: 'Patio & deck', w: 12, h: 10, resize: 'both', layer: 0, kind: 'custom',
           surfaces: { pavers: 'Pavers', wood: 'Wood deck', concrete: 'Concrete', gravel: 'Gravel' } },
-        { id: 'curved-path', name: 'Curved path', w: 16, h: 7, layer: 0, kind: 'shape' },
-        { id: 'straight-path', name: 'Straight path', w: 9, h: 7, layer: 0, kind: 'shape' },
+        { id: 'curved-path', name: 'Path', w: 16, h: 7, layer: 0, kind: 'shape' },
         { id: 'fence', name: 'Fence', w: 8, h: 0.5, resize: 'length', layer: 2, kind: 'custom' },
         { id: 'building', name: 'Building', w: 12, h: 10, resize: 'both', layer: 1, kind: 'custom',
           roofs: { peaked: 'Peaked', flat: 'Flat' } },
@@ -185,13 +181,8 @@
   /* ---------- Curve math (points in feet) ---------- */
   // Centripetal Catmull-Rom spline through the points, as cubic Bezier segments.
   // The centripetal form keeps turns smooth when the points are not evenly spaced.
-  function segments(pts, closed, straight) {
-    if (straight) return pts.slice(1).map((b, i) => {
-      const a = pts[i], c = [a, [0, 1].map(k => a[k] + (b[k] - a[k]) / 3), [0, 1].map(k => a[k] + 2 * (b[k] - a[k]) / 3), b];
-      c.edge = i;
-      return c;
-    });
-    if (!closed) return pullSegments(pts);
+  function segments(pts, closed) {
+    if (!closed) return roundSegments(pts);
     const n = pts.length, out = [];
     // An open curve gets a mirrored point past each end, so that the ends get a tangent too.
     const get = i => {
@@ -212,32 +203,58 @@
     }
     return out;
   }
-  // An open path (a walkway) treats its middle points as pull handles: the path bends toward
-  // each one in a smooth curve but does not pass through it. The two ends stay exact.
-  // Each cubic piece carries .edge, the index of the point pair (i, i + 1) that it belongs to.
-  function pullSegments(pts) {
+  // An open path (a walkway) is straight runs joined by round corners. A point can carry a
+  // third value, its corner radius in feet. Without it, the corner is as round as fits.
+  function cornerAt(pts, i) {
+    const n = pts.length, A = pts[i - 1], P = pts[i], B = pts[i + 1];
+    const la = Math.hypot(A[0] - P[0], A[1] - P[1]), lb = Math.hypot(B[0] - P[0], B[1] - P[1]);
+    if (la < 1e-6 || lb < 1e-6) return null;
+    const u = [(A[0] - P[0]) / la, (A[1] - P[1]) / la], v = [(B[0] - P[0]) / lb, (B[1] - P[1]) / lb];
+    const phi = Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1])));
+    if (phi > Math.PI - 0.01) return null; // A straight run: no corner.
+    // A run between two corners is shared, so each corner can use half of it.
+    const tmax = Math.min(i - 1 === 0 ? la : la / 2, i + 1 === n - 1 ? lb : lb / 2);
+    const tanh = Math.tan(phi / 2), rmax = tmax * tanh;
+    const r = typeof P[2] === 'number' ? Math.min(Math.max(P[2], 0), rmax) : rmax;
+    const t = r / tanh;
+    return { P, u, v, phi, r, rmax, T1: [P[0] + u[0] * t, P[1] + u[1] * t], T2: [P[0] + v[0] * t, P[1] + v[1] * t] };
+  }
+  function roundSegments(pts) {
     const n = pts.length, out = [];
-    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const quadToCubic = (q0, q1, q2, edge) => {
-      const c = [q0, [0, 1].map(k => q0[k] + 2 / 3 * (q1[k] - q0[k])), [0, 1].map(k => q2[k] + 2 / 3 * (q1[k] - q2[k])), q2];
+    const line = (a, b, edge) => {
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) return;
+      const c = [a, [0, 1].map(k => a[k] + (b[k] - a[k]) / 3), [0, 1].map(k => a[k] + 2 * (b[k] - a[k]) / 3), b];
       c.edge = edge;
-      return c;
+      out.push(c);
     };
-    if (n === 2) return [quadToCubic(pts[0], mid(pts[0], pts[1]), pts[1], 0)];
-    for (let i = 1; i <= n - 2; i++) {
-      const a = i === 1 ? pts[0] : mid(pts[i - 1], pts[i]);
-      const b = i === n - 2 ? pts[n - 1] : mid(pts[i], pts[i + 1]);
-      const c = pts[i];
+    const arc = (C, r, a0, a1, edge) => {
+      const k = 4 / 3 * Math.tan((a1 - a0) / 4);
+      const p0 = [C[0] + r * Math.cos(a0), C[1] + r * Math.sin(a0)], p3 = [C[0] + r * Math.cos(a1), C[1] + r * Math.sin(a1)];
+      const c = [p0, [p0[0] - k * r * Math.sin(a0), p0[1] + k * r * Math.cos(a0)], [p3[0] + k * r * Math.sin(a1), p3[1] - k * r * Math.cos(a1)], p3];
+      c.edge = edge;
+      out.push(c);
+    };
+    let cur = pts[0];
+    for (let i = 1; i < n - 1; i++) {
+      const c = cornerAt(pts, i);
+      if (!c || c.r < 1e-3) { line(cur, pts[i], i - 1); cur = pts[i]; continue; }
+      line(cur, c.T1, i - 1);
+      const bx = c.u[0] + c.v[0], by = c.u[1] + c.v[1], bl = Math.hypot(bx, by), d = c.r / Math.sin(c.phi / 2);
+      const C = [c.P[0] + bx / bl * d, c.P[1] + by / bl * d];
+      const a0 = Math.atan2(c.T1[1] - C[1], c.T1[0] - C[0]);
+      let delta = Math.atan2(c.T2[1] - C[1], c.T2[0] - C[0]) - a0;
+      if (delta > Math.PI) delta -= 2 * Math.PI;
+      if (delta < -Math.PI) delta += 2 * Math.PI;
       // Split the turn at its middle, so that each half belongs to one point pair.
-      const m = [0, 1].map(k => (a[k] + 2 * c[k] + b[k]) / 4);
-      out.push(quadToCubic(a, mid(a, c), m, i - 1));
-      out.push(quadToCubic(m, mid(c, b), b, i));
+      arc(C, c.r, a0, a0 + delta / 2, i - 1);
+      arc(C, c.r, a0 + delta / 2, a0 + delta, i);
+      cur = c.T2;
     }
+    line(cur, pts[n - 1], n - 2);
     return out;
   }
-  function pathD(pts, closed, scale = PX, straight = false) {
+  function pathD(pts, closed, scale = PX) {
     const s = p => `${(p[0] * scale).toFixed(1)} ${(p[1] * scale).toFixed(1)}`;
-    if (straight) return `M${pts.map(s).join('L')}`;
     const segs = segments(pts, closed);
     return `M${s(pts[0])}` + segs.map(([, c1, c2, p2]) => `C${s(c1)} ${s(c2)} ${s(p2)}`).join('') + (closed ? 'Z' : '');
   }
@@ -246,16 +263,16 @@
     return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
   }
   // Points along the curve, each tagged with the segment it belongs to.
-  function sample(pts, closed, steps = 16, straight = false) {
+  function sample(pts, closed, steps = 16) {
     const out = [];
-    segments(pts, closed, straight).forEach((seg, i) => {
+    segments(pts, closed).forEach((seg, i) => {
       for (let k = 0; k < steps; k++) out.push({ p: cubic(seg, k / steps), seg: seg.edge ?? i });
     });
     if (!closed) out.push({ p: pts[pts.length - 1], seg: pts.length - 2 });
     return out;
   }
-  function curveLength(pts, closed, straight = false) {
-    const s = sample(pts, closed, 16, straight).map(o => o.p);
+  function curveLength(pts, closed) {
+    const s = sample(pts, closed).map(o => o.p);
     if (closed) s.push(s[0]);
     let L = 0;
     for (let i = 1; i < s.length; i++) L += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
@@ -284,9 +301,9 @@
       const k = FILLS[bedFill] ? bedFill : 'flowers';
       return `<path d="${pathD(pts, true)}" fill="url(#fill-${k})" stroke="${fillArt(k).edge}" stroke-width="3" stroke-linejoin="round"/>`;
     }
-    const straight = type === 'straight-path';
-    const d = pathD(pts, false, PX, straight), W = width * PX;
-    const common = `d="${d}" fill="none" ` + (straight ? 'stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"' : 'stroke-linecap="round" stroke-linejoin="round"');
+    // Miter joins keep a corner with radius 0 square. Round corners are arcs, so the join does not show there.
+    const d = pathD(pts, false), W = width * PX;
+    const common = `d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="10"`;
     const hit = `<path ${common} stroke="transparent" stroke-width="${W}" pointer-events="stroke"/>`;
     if (surface === 'stones') {
       // Each stone is a zero-length dash with a round cap, so stones need round caps on every path shape.
@@ -539,6 +556,11 @@
     if (!it || typeof it !== 'object') return it;
     // The Table piece with two styles became two resizable pieces.
     if (it.type === 'table') { it.type = it.style === 'coffee' ? 'rect-table' : 'round-table'; delete it.style; }
+    // Straight paths became paths whose corners have radius 0.
+    if (it.type === 'straight-path') {
+      it.type = 'curved-path';
+      if (Array.isArray(it.pts)) it.pts = it.pts.map((p, k, a) => (k > 0 && k < a.length - 1 ? [p[0], p[1], 0] : [p[0], p[1]]));
+    }
     const r = RENAMED[it.type];
     if (r) {
       const wasRaised = it.type === 'growing-bed' && it.style === 'raised';
@@ -627,7 +649,7 @@
     const p = plan(), b = ptsBox(from);
     dx = Math.min(Math.max(dx, -b.x0), Math.max(p.w - b.x1, -b.x0));
     dy = Math.min(Math.max(dy, -b.y0), Math.max(p.h - b.y1, -b.y0));
-    it.pts = from.map(([x, y]) => [x + dx, y + dy]);
+    it.pts = from.map(([x, y, ...r]) => [x + dx, y + dy, ...r]);
   }
 
   // Move an item so its center is near (cx, cy), snapped to the grid and kept on the board.
@@ -862,7 +884,7 @@
   // Other words that find a piece in search: old names and common synonyms.
   const ALIASES = {
     'standing-adult': 'adult', 'walking-adult': 'adult', 'seated-upright': 'adult seated', 'kneeling-gardener': 'gardener kneeling',
-    bbq: 'bbq barbecue', 'curved-path': 'walkway walk', 'straight-path': 'walkway walk sidewalk', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
+    bbq: 'bbq barbecue', 'curved-path': 'walkway walk sidewalk curved straight path', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
     jacuzzi: 'jacuzzi spa', bed: 'bed raised', 'water-feature': 'water feature fountain',
     'lounging-blanket': 'lounging blanket', 'sunbathing-towel': 'sunbathing towel',
     'reclining-in-hammock': 'hammock reclining relaxing', lawn: 'grass turf yard', patio: 'deck timber wood decking pavers concrete gravel',
@@ -1105,12 +1127,10 @@
     let body = isShape(it) || def.resize ? '' : `<p class="muted">${fmt(it.w)} × ${fmt(it.h)}</p>`;
     if (CLOSED.has(it.type)) {
       body = `<p class="muted">Area: ${Math.round(curveArea(it.pts))} sq ft<br>Edge: ${Math.round(curveLength(it.pts, true))} ft</p>`;
-    } else if (PATHS.has(it.type)) {
-      const L = curveLength(it.pts, false, it.type === 'straight-path');
+    } else if (it.type === 'curved-path') {
+      const L = curveLength(it.pts, false);
       body = `<p class="muted">Length: ${Math.round(L)} ft<br>Area: ${Math.round(L * it.width)} sq ft</p>` +
-        '<label class="field">Shape<select id="in-pathshape">' +
-        [['curved-path', 'Curved'], ['straight-path', 'Straight']].map(([k, v]) => `<option value="${k}"${k === it.type ? ' selected' : ''}>${v}</option>`).join('') +
-        '</select></label>' +
+        cornerField(it) +
         `<label class="field">Width (ft)<input id="in-pw" type="number" min="1" max="20" step="0.5" value="${it.width}"></label>` +
         '<label class="field">Surface<select id="in-surface">' +
         Object.entries(SURFACES).map(([k, v]) => `<option value="${k}"${k === it.surface ? ' selected' : ''}>${v}</option>`).join('') +
@@ -1156,18 +1176,27 @@
     const tip = isShape(it)
       ? '<p class="tip">Drag a point to reshape. Click the edge to add a point. Select a point and press Delete to remove it.</p>'
       : '';
-    box.innerHTML = `<h3 id="insp-title" tabindex="-1">${def.name}</h3>${body}` +
+    // The lock is an icon button next to the piece name. The open shackle means the piece can move.
+    const lockIcon = it.locked
+      ? '<path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>'
+      : '<path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 5.8-1"/>';
+    box.innerHTML = '<div class="insp-head">' +
+      `<h3 id="insp-title" tabindex="-1">${def.name}</h3>` +
+      `<button id="act-lock" class="quiet icon-btn lock-btn" aria-pressed="${!!it.locked}" aria-label="Lock in place" title="${it.locked ? 'Locked. Click to unlock.' : 'Lock in place'}">` +
+      `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${lockIcon}</svg></button>` +
+      '<button id="act-delete" class="quiet icon-btn trash-btn" aria-label="Delete" title="Delete (Delete key)">' +
+      '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/></svg></button>' +
+      `</div>${body}` +
       `<label class="field">Label<input id="in-label" type="text" maxlength="40" placeholder="${it.type === 'building' ? 'For example: Garage' : 'For example: Tomatoes'}"></label>` +
       '<div class="actions">' +
       '<button id="act-rotate">Rotate 45° <kbd>R</kbd></button><button id="act-dup">Duplicate <kbd>⌘D</kbd></button></div>' +
       '<div class="layer-row" role="group" aria-labelledby="arrange-label"><span id="arrange-label">Arrange</span><div><button id="act-front">Bring forward</button><button id="act-back">Send backward</button></div></div>' +
-      `<label class="check lock-row"><input id="in-lock" type="checkbox"${it.locked ? ' checked' : ''}> Lock in place</label>` +
-      '<button id="act-delete" class="danger block">Delete</button>' +
-      (it.locked ? '<p class="tip">This piece is locked. Unlock it to move, resize, rotate, or delete it.</p>'
-        : '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft.</p>' + tip);
+      (it.locked ? '<p class="tip">This piece is locked. To move, resize, rotate, or delete it, click the lock next to its name.</p>'
+        : '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft. The Delete key removes the piece.</p>' + tip);
     $('#in-label').value = it.label || '';
-    if (it.locked) box.querySelectorAll('input:not(#in-label):not(#in-lock), select, #act-rotate, #act-delete').forEach(x => { x.disabled = true; });
-    $('#in-lock').addEventListener('change', e => edit(i => { if (e.target.checked) i.locked = true; else delete i.locked; }));
+    if (it.locked) box.querySelectorAll('input:not(#in-label), select, #act-rotate, #act-delete').forEach(x => { x.disabled = true; });
+    $('#act-lock').addEventListener('click', () => edit(i => { if (i.locked) delete i.locked; else i.locked = true; }));
 
     $('#in-label').addEventListener('change', e => edit(i => { i.label = e.target.value.trim(); }));
     for (const id of ['in-w', 'in-h']) {
@@ -1203,7 +1232,20 @@
       if (resizeMode(i) === 'uniform') { i.h = i.w = Math.max(i.w, i.h); place(i, i.cx, i.cy); }
     }));
     $('#in-surface')?.addEventListener('change', e => edit(i => { i.surface = e.target.value; }));
-    $('#in-pathshape')?.addEventListener('change', e => edit(i => { if (PATHS.has(e.target.value)) i.type = e.target.value; }));
+    let cornerBefore = null;
+    $('#in-corner')?.addEventListener('input', e => {
+      const it = find(selected), i = selectedPt;
+      if (!it || i === null) return;
+      if (cornerBefore === null) cornerBefore = JSON.stringify(state.plans);
+      const v = +e.target.value;
+      // At the top of the slider the corner goes back to "as round as fits".
+      it.pts[i] = v >= +e.target.max ? it.pts[i].slice(0, 2) : [it.pts[i][0], it.pts[i][1], v];
+      $('#corner-val').textContent = fmt(v);
+      updatePiece(it);
+    });
+    $('#in-corner')?.addEventListener('change', () => {
+      if (cornerBefore !== null) { checkpoint(cornerBefore); cornerBefore = null; save(); renderToolbar(); }
+    });
     $('#act-rotate').onclick = () => rotateSelected();
     $('#act-dup').onclick = () => duplicateSelected();
     $('#act-front').onclick = () => reorder(1);
@@ -1305,7 +1347,7 @@
     if (def.kind === 'shape') {
       const pts = SHAPE_POINTS[type];
       it = { uid: uid(), type, pts: pts.map(p => [...p]), label: '' };
-      if (PATHS.has(type)) { it.width = 3; it.surface = 'gravel'; }
+      if (type === 'curved-path') { it.width = 3; it.surface = 'gravel'; }
       if (def.fills) it.fill = 'flowers';
     } else {
       it = { uid: uid(), type, cx: 0, cy: 0, w: def.w, h: def.h, rot: 0, label: '' };
@@ -1322,9 +1364,20 @@
     save(); renderAll();
     settle(it.uid);
   }
-  // On a straight path, a point that is near the line of a neighbor snaps onto it, so that corners are square.
+  // A curved path shows a radius slider for its selected middle point.
+  function cornerField(it) {
+    if (it.type !== 'curved-path' || selectedPt === null || selectedPt <= 0 || selectedPt >= it.pts.length - 1) {
+      return it.type === 'curved-path' ? '<p class="tip">Select a middle point to set how round its corner is.</p>' : '';
+    }
+    const c = cornerAt(it.pts, selectedPt);
+    if (!c) return '<p class="tip">This point is on a straight run, so it has no corner.</p>';
+    const max = Math.floor(c.rmax * 4) / 4;
+    return `<label class="field">Corner radius <output id="corner-val">${fmt(Math.min(c.r, max))}</output>` +
+      `<input id="in-corner" type="range" min="0" max="${max}" step="0.25" value="${Math.min(c.r, max)}"></label>`;
+  }
+  // On a path, a point that is near the line of a neighbor snaps onto it, so that runs are straight and corners square.
   function alignPt(it, i, p) {
-    if (it.type !== 'straight-path') return p;
+    if (it.type !== 'curved-path') return p;
     const q = [...p];
     for (const n of [it.pts[i - 1], it.pts[i + 1]]) {
       if (!n) continue;
@@ -1337,7 +1390,7 @@
   function tryInsertPoint(it, f) {
     const closed = CLOSED.has(it.type);
     let best = null;
-    for (const s of sample(it.pts, closed, 24, it.type === 'straight-path')) {
+    for (const s of sample(it.pts, closed, 24)) {
       const d = Math.hypot(s.p[0] - f.x, s.p[1] - f.y);
       if (!best || d < best.d) best = { ...s, d };
     }
@@ -1415,7 +1468,7 @@
       updatePiece(it);
     } else if (drag.mode === 'point') {
       const np = alignPt(it, drag.i, clampPt(f.x, f.y)), old = it.pts[drag.i];
-      if (np[0] !== old[0] || np[1] !== old[1]) { it.pts[drag.i] = np; drag.moved = true; updatePiece(it); }
+      if (np[0] !== old[0] || np[1] !== old[1]) { it.pts[drag.i] = [...np, ...old.slice(2)]; drag.moved = true; updatePiece(it); }
     }
   });
 
@@ -1518,7 +1571,7 @@
       if (it.locked) return;
       const [mx, my] = moves[e.key];
       edit(i => {
-        if (isShape(i) && selectedPt !== null) i.pts[selectedPt] = clampPt(i.pts[selectedPt][0] + mx, i.pts[selectedPt][1] + my);
+        if (isShape(i) && selectedPt !== null) i.pts[selectedPt] = [...clampPt(i.pts[selectedPt][0] + mx, i.pts[selectedPt][1] + my), ...i.pts[selectedPt].slice(2)];
         else { const [cx, cy] = center(i); place(i, cx + mx, cy + my); }
       });
     }
@@ -1727,10 +1780,10 @@
       const base = { uid: uid(), type: i.type, label: String(i.label || '').slice(0, 40) };
       if (def.kind === 'shape') {
         if (!Array.isArray(i.pts)) continue;
-        const pts = i.pts.filter(p => Array.isArray(p)).slice(0, 200).map(p => [num(p[0], 0, w, 0), num(p[1], 0, h, 0)]);
+        const pts = i.pts.filter(p => Array.isArray(p)).slice(0, 200).map(p => typeof p[2] === 'number' && i.type === 'curved-path' ? [num(p[0], 0, w, 0), num(p[1], 0, h, 0), num(p[2], 0, 100, 0)] : [num(p[0], 0, w, 0), num(p[1], 0, h, 0)]);
         if (pts.length < (CLOSED.has(i.type) ? 3 : 2)) continue;
         Object.assign(base, { pts });
-        if (PATHS.has(i.type)) Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
+        if (i.type === 'curved-path') Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
         if (def.fills) base.fill = FILLS[i.fill] ? i.fill : 'flowers';
       } else {
         const rot = [0, 45, 90, 135, 180, 225, 270, 315].includes(+i.rot) ? +i.rot : 0;

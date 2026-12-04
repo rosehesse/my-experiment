@@ -230,7 +230,7 @@ button.toggle[aria-pressed="true"]::before { content: "✓ "; font-weight: 600; 
 .layer-row button, .layer-row button.quiet { padding: 8px; font-size: 13px; white-space: nowrap; color: var(--ink); background: var(--panel); border-color: var(--border); }
 .layer-row button:hover { background: var(--card-hover); }
 .inspector button.block { display: block; width: 100%; margin-top: 8px; }
-.inspector button.danger { background: none; border-color: transparent; }
+
 .inspector button.danger:hover { background: var(--accent-soft); }
 
 /* Drag ghost */
@@ -309,7 +309,12 @@ button.primary:hover { background: var(--accent-hover); border-color: var(--acce
 @media print { .banner, .toast { display: none !important; } }
 .inspector .check { display: flex; align-items: center; gap: 8px; margin: 12px 0; cursor: pointer; }
 .inspector .check input { width: 16px; height: 16px; min-height: 0; accent-color: var(--accent); }
-.inspector .lock-row { margin: 12px 0 4px; color: var(--ink); }
+.inspector .insp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+.inspector .insp-head h3 { margin: 0; }
+.inspector .insp-head h3 { flex: 1; }
+.inspector .lock-btn, .inspector .trash-btn { color: var(--ink-3); }
+.inspector .trash-btn:hover:not(:disabled) { color: var(--danger); background: var(--accent-soft); }
+.inspector .lock-btn[aria-pressed="true"] { color: var(--ink); background: var(--accent-soft); }
 
 /* Sun and shade */
 .sun-row { display: flex; align-items: center; gap: 10px; }
