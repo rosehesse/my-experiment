@@ -130,7 +130,6 @@ button.clear-btn:hover { color: var(--danger); background: var(--card-hover); }
 .menu-list hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
 #file-menu .menu-list { min-width: 260px; }
 .menu-label { margin: 6px 12px 2px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
-.menu-empty { margin: 4px 12px 8px; font-size: 13px; color: var(--ink-3); max-width: 236px; }
 .tpl-row { display: flex; align-items: center; gap: 2px; }
 .tpl-row .tpl-use { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-list .tpl-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--ink-3); }
@@ -211,7 +210,7 @@ button.toggle[aria-pressed="true"]::before { content: "✓ "; font-weight: 600; 
 .handle.ew { cursor: ew-resize; }
 .handle.pt { cursor: move; }
 .handle.pt.active { fill: var(--board-ink); }
-.sel-poly { fill: none; stroke: var(--board-ink); stroke-width: 1; stroke-dasharray: 3 4; opacity: .55; pointer-events: none; }
+.sel-poly { fill: none; stroke: var(--board-ink); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .8; pointer-events: none; }
 .empty-hint { font-family: var(--serif); font-size: 22px; fill: #9aa298; pointer-events: none; }
 
 /* Inspector */

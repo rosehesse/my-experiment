@@ -16,7 +16,10 @@
   const LAWN_POINTS = [[-7.5, -1], [-4, -3.5], [2, -4.5], [7, -2], [7, 2.5], [1, 4], [-4, 4.5]];
   // Curved shapes with a closed outline. The others are open paths.
   const CLOSED = new Set(['curved-bed', 'lawn']);
-  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS };
+  const STRAIGHT_POINTS = [[-6, -3], [3, -3], [3, 4]];
+  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, 'straight-path': STRAIGHT_POINTS, lawn: LAWN_POINTS };
+  // Walkways. A straight path has square corners. The two types share width, surface, and controls.
+  const PATHS = new Set(['curved-path', 'straight-path']);
   const SURFACES = { gravel: 'Gravel', pavers: 'Pavers', stones: 'Stepping stones', bark: 'Bark mulch' };
 
   // A piece with fixed-size styles. Each style: [key, name, art file, w, h]. The first style is the default.
@@ -35,6 +38,7 @@
         { id: 'patio', name: 'Patio & deck', w: 12, h: 10, resize: 'both', layer: 0, kind: 'custom',
           surfaces: { pavers: 'Pavers', wood: 'Wood deck', concrete: 'Concrete', gravel: 'Gravel' } },
         { id: 'curved-path', name: 'Curved path', w: 16, h: 7, layer: 0, kind: 'shape' },
+        { id: 'straight-path', name: 'Straight path', w: 9, h: 7, layer: 0, kind: 'shape' },
         { id: 'fence', name: 'Fence', w: 8, h: 0.5, resize: 'length', layer: 2, kind: 'custom' },
         { id: 'building', name: 'Building', w: 12, h: 10, resize: 'both', layer: 1, kind: 'custom',
           roofs: { peaked: 'Peaked', flat: 'Flat' } },
@@ -133,7 +137,7 @@
       return def;
     });
   }
-  const ART_V = 9; // Change this number when the piece art files change.
+  const ART_V = 12; // Change this number when the piece art files change.
   const isShape = it => DEFS[it.type].kind === 'shape';
 
   /* ---------- Fill patterns (shared by the board and thumbnails) ---------- */
@@ -179,22 +183,61 @@
     `<pattern id="fill-${k}" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="${a.soil}"/>${a.tile}</pattern>`).join('');
 
   /* ---------- Curve math (points in feet) ---------- */
-  // Catmull-Rom spline through the points, as cubic Bezier segments.
-  function segments(pts, closed) {
+  // Centripetal Catmull-Rom spline through the points, as cubic Bezier segments.
+  // The centripetal form keeps turns smooth when the points are not evenly spaced.
+  function segments(pts, closed, straight) {
+    if (straight) return pts.slice(1).map((b, i) => {
+      const a = pts[i], c = [a, [0, 1].map(k => a[k] + (b[k] - a[k]) / 3), [0, 1].map(k => a[k] + 2 * (b[k] - a[k]) / 3), b];
+      c.edge = i;
+      return c;
+    });
+    if (!closed) return pullSegments(pts);
     const n = pts.length, out = [];
-    const get = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+    // An open curve gets a mirrored point past each end, so that the ends get a tangent too.
+    const get = i => {
+      if (closed) return pts[(i + n) % n];
+      if (i < 0) return [2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]];
+      if (i > n - 1) return [2 * pts[n - 1][0] - pts[n - 2][0], 2 * pts[n - 1][1] - pts[n - 2][1]];
+      return pts[i];
+    };
+    const dist = (a, b) => Math.max(1e-4, Math.hypot(b[0] - a[0], b[1] - a[1]));
     const count = closed ? n : n - 1;
     for (let i = 0; i < count; i++) {
       const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
-      out.push([p1,
-        [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
-        [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6],
-        p2]);
+      const d1 = dist(p0, p1), d2 = dist(p1, p2), d3 = dist(p2, p3);
+      const r1 = Math.sqrt(d1), r2 = Math.sqrt(d2), r3 = Math.sqrt(d3);
+      const c1 = [0, 1].map(k => (d1 * p2[k] - d2 * p0[k] + (2 * d1 + 3 * r1 * r2 + d2) * p1[k]) / (3 * r1 * (r1 + r2)));
+      const c2 = [0, 1].map(k => (d3 * p1[k] - d2 * p3[k] + (2 * d3 + 3 * r3 * r2 + d2) * p2[k]) / (3 * r3 * (r3 + r2)));
+      out.push([p1, c1, c2, p2]);
     }
     return out;
   }
-  function pathD(pts, closed, scale = PX) {
+  // An open path (a walkway) treats its middle points as pull handles: the path bends toward
+  // each one in a smooth curve but does not pass through it. The two ends stay exact.
+  // Each cubic piece carries .edge, the index of the point pair (i, i + 1) that it belongs to.
+  function pullSegments(pts) {
+    const n = pts.length, out = [];
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const quadToCubic = (q0, q1, q2, edge) => {
+      const c = [q0, [0, 1].map(k => q0[k] + 2 / 3 * (q1[k] - q0[k])), [0, 1].map(k => q2[k] + 2 / 3 * (q1[k] - q2[k])), q2];
+      c.edge = edge;
+      return c;
+    };
+    if (n === 2) return [quadToCubic(pts[0], mid(pts[0], pts[1]), pts[1], 0)];
+    for (let i = 1; i <= n - 2; i++) {
+      const a = i === 1 ? pts[0] : mid(pts[i - 1], pts[i]);
+      const b = i === n - 2 ? pts[n - 1] : mid(pts[i], pts[i + 1]);
+      const c = pts[i];
+      // Split the turn at its middle, so that each half belongs to one point pair.
+      const m = [0, 1].map(k => (a[k] + 2 * c[k] + b[k]) / 4);
+      out.push(quadToCubic(a, mid(a, c), m, i - 1));
+      out.push(quadToCubic(m, mid(c, b), b, i));
+    }
+    return out;
+  }
+  function pathD(pts, closed, scale = PX, straight = false) {
     const s = p => `${(p[0] * scale).toFixed(1)} ${(p[1] * scale).toFixed(1)}`;
+    if (straight) return `M${pts.map(s).join('L')}`;
     const segs = segments(pts, closed);
     return `M${s(pts[0])}` + segs.map(([, c1, c2, p2]) => `C${s(c1)} ${s(c2)} ${s(p2)}`).join('') + (closed ? 'Z' : '');
   }
@@ -203,16 +246,16 @@
     return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
   }
   // Points along the curve, each tagged with the segment it belongs to.
-  function sample(pts, closed, steps = 16) {
+  function sample(pts, closed, steps = 16, straight = false) {
     const out = [];
-    segments(pts, closed).forEach((seg, i) => {
-      for (let k = 0; k < steps; k++) out.push({ p: cubic(seg, k / steps), seg: i });
+    segments(pts, closed, straight).forEach((seg, i) => {
+      for (let k = 0; k < steps; k++) out.push({ p: cubic(seg, k / steps), seg: seg.edge ?? i });
     });
     if (!closed) out.push({ p: pts[pts.length - 1], seg: pts.length - 2 });
     return out;
   }
-  function curveLength(pts, closed) {
-    const s = sample(pts, closed).map(o => o.p);
+  function curveLength(pts, closed, straight = false) {
+    const s = sample(pts, closed, 16, straight).map(o => o.p);
     if (closed) s.push(s[0]);
     let L = 0;
     for (let i = 1; i < s.length; i++) L += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
@@ -241,14 +284,17 @@
       const k = FILLS[bedFill] ? bedFill : 'flowers';
       return `<path d="${pathD(pts, true)}" fill="url(#fill-${k})" stroke="${fillArt(k).edge}" stroke-width="3" stroke-linejoin="round"/>`;
     }
-    const d = pathD(pts, false), W = width * PX;
-    const common = `d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+    const straight = type === 'straight-path';
+    const d = pathD(pts, false, PX, straight), W = width * PX;
+    const common = `d="${d}" fill="none" ` + (straight ? 'stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10"' : 'stroke-linecap="round" stroke-linejoin="round"');
     const hit = `<path ${common} stroke="transparent" stroke-width="${W}" pointer-events="stroke"/>`;
     if (surface === 'stones') {
+      // Each stone is a zero-length dash with a round cap, so stones need round caps on every path shape.
       const r = W * 0.78, dash = `0 ${(W * 1.3).toFixed(1)}`;
+      const dots = `d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
       return hit +
-        `<path ${common} stroke="#a8977a" stroke-width="${r + 3}" stroke-dasharray="${dash}" pointer-events="none"/>` +
-        `<path ${common} stroke="#ddd4c1" stroke-width="${r}" stroke-dasharray="${dash}" pointer-events="none"/>`;
+        `<path ${dots} stroke="#a8977a" stroke-width="${r + 3}" stroke-dasharray="${dash}" pointer-events="none"/>` +
+        `<path ${dots} stroke="#ddd4c1" stroke-width="${r}" stroke-dasharray="${dash}" pointer-events="none"/>`;
     }
     const fill = { gravel: 'url(#gravel)', pavers: 'url(#pv)', bark: 'url(#bark)' }[surface] || 'url(#gravel)';
     const edge = { gravel: '#a8977a', pavers: '#a88d68', bark: '#7d5c41' }[surface] || '#a8977a';
@@ -816,7 +862,7 @@
   // Other words that find a piece in search: old names and common synonyms.
   const ALIASES = {
     'standing-adult': 'adult', 'walking-adult': 'adult', 'seated-upright': 'adult seated', 'kneeling-gardener': 'gardener kneeling',
-    bbq: 'bbq barbecue', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
+    bbq: 'bbq barbecue', 'curved-path': 'walkway walk', 'straight-path': 'walkway walk sidewalk', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
     jacuzzi: 'jacuzzi spa', bed: 'bed raised', 'water-feature': 'water feature fountain',
     'lounging-blanket': 'lounging blanket', 'sunbathing-towel': 'sunbathing towel',
     'reclining-in-hammock': 'hammock reclining relaxing', lawn: 'grass turf yard', patio: 'deck timber wood decking pavers concrete gravel',
@@ -1059,9 +1105,12 @@
     let body = isShape(it) || def.resize ? '' : `<p class="muted">${fmt(it.w)} × ${fmt(it.h)}</p>`;
     if (CLOSED.has(it.type)) {
       body = `<p class="muted">Area: ${Math.round(curveArea(it.pts))} sq ft<br>Edge: ${Math.round(curveLength(it.pts, true))} ft</p>`;
-    } else if (it.type === 'curved-path') {
-      const L = curveLength(it.pts, false);
+    } else if (PATHS.has(it.type)) {
+      const L = curveLength(it.pts, false, it.type === 'straight-path');
       body = `<p class="muted">Length: ${Math.round(L)} ft<br>Area: ${Math.round(L * it.width)} sq ft</p>` +
+        '<label class="field">Shape<select id="in-pathshape">' +
+        [['curved-path', 'Curved'], ['straight-path', 'Straight']].map(([k, v]) => `<option value="${k}"${k === it.type ? ' selected' : ''}>${v}</option>`).join('') +
+        '</select></label>' +
         `<label class="field">Width (ft)<input id="in-pw" type="number" min="1" max="20" step="0.5" value="${it.width}"></label>` +
         '<label class="field">Surface<select id="in-surface">' +
         Object.entries(SURFACES).map(([k, v]) => `<option value="${k}"${k === it.surface ? ' selected' : ''}>${v}</option>`).join('') +
@@ -1154,6 +1203,7 @@
       if (resizeMode(i) === 'uniform') { i.h = i.w = Math.max(i.w, i.h); place(i, i.cx, i.cy); }
     }));
     $('#in-surface')?.addEventListener('change', e => edit(i => { i.surface = e.target.value; }));
+    $('#in-pathshape')?.addEventListener('change', e => edit(i => { if (PATHS.has(e.target.value)) i.type = e.target.value; }));
     $('#act-rotate').onclick = () => rotateSelected();
     $('#act-dup').onclick = () => duplicateSelected();
     $('#act-front').onclick = () => reorder(1);
@@ -1255,7 +1305,7 @@
     if (def.kind === 'shape') {
       const pts = SHAPE_POINTS[type];
       it = { uid: uid(), type, pts: pts.map(p => [...p]), label: '' };
-      if (type === 'curved-path') { it.width = 3; it.surface = 'gravel'; }
+      if (PATHS.has(type)) { it.width = 3; it.surface = 'gravel'; }
       if (def.fills) it.fill = 'flowers';
     } else {
       it = { uid: uid(), type, cx: 0, cy: 0, w: def.w, h: def.h, rot: 0, label: '' };
@@ -1272,11 +1322,22 @@
     save(); renderAll();
     settle(it.uid);
   }
+  // On a straight path, a point that is near the line of a neighbor snaps onto it, so that corners are square.
+  function alignPt(it, i, p) {
+    if (it.type !== 'straight-path') return p;
+    const q = [...p];
+    for (const n of [it.pts[i - 1], it.pts[i + 1]]) {
+      if (!n) continue;
+      if (Math.abs(q[0] - n[0]) < 0.75) q[0] = n[0];
+      if (Math.abs(q[1] - n[1]) < 0.75) q[1] = n[1];
+    }
+    return q;
+  }
   // Insert a point where the user clicked on the edge of a selected curved shape.
   function tryInsertPoint(it, f) {
     const closed = CLOSED.has(it.type);
     let best = null;
-    for (const s of sample(it.pts, closed, 24)) {
+    for (const s of sample(it.pts, closed, 24, it.type === 'straight-path')) {
       const d = Math.hypot(s.p[0] - f.x, s.p[1] - f.y);
       if (!best || d < best.d) best = { ...s, d };
     }
@@ -1353,7 +1414,7 @@
       drag.moved = true;
       updatePiece(it);
     } else if (drag.mode === 'point') {
-      const np = clampPt(f.x, f.y), old = it.pts[drag.i];
+      const np = alignPt(it, drag.i, clampPt(f.x, f.y)), old = it.pts[drag.i];
       if (np[0] !== old[0] || np[1] !== old[1]) { it.pts[drag.i] = np; drag.moved = true; updatePiece(it); }
     }
   });
@@ -1669,7 +1730,7 @@
         const pts = i.pts.filter(p => Array.isArray(p)).slice(0, 200).map(p => [num(p[0], 0, w, 0), num(p[1], 0, h, 0)]);
         if (pts.length < (CLOSED.has(i.type) ? 3 : 2)) continue;
         Object.assign(base, { pts });
-        if (i.type === 'curved-path') Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
+        if (PATHS.has(i.type)) Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
         if (def.fills) base.fill = FILLS[i.fill] ? i.fill : 'flowers';
       } else {
         const rot = [0, 45, 90, 135, 180, 225, 270, 315].includes(+i.rot) ? +i.rot : 0;
@@ -1802,12 +1863,14 @@
       ? list.map(t => `<div class="tpl-row"><button class="tpl-use" data-tpl-use="${t.id}">${esc(t.name)}</button>` +
         `<button class="tpl-icon" data-tpl-dl="${t.id}" aria-label="Download ${esc(t.name)}" title="Download">${ICON_DOWN}</button>` +
         `<button class="tpl-icon" data-tpl-del="${t.id}" aria-label="Delete ${esc(t.name)}" title="Delete">${ICON_X}</button></div>`).join('')
-      : '<p class="menu-empty">No templates yet. Lay out a site, then save it as a template.</p>';
+      : '';
+    // The section shows only when there is a template to start from.
+    $('#template-label').hidden = !list.length;
   }
   const fileMenu = $('#file-menu');
   $('#save-file').onclick = () => {
     downloadJson(`good-measure-plan-${state.active.toLowerCase()}.json`, planData(plan(), 'plan'));
-    toast(`Plan ${state.active} is saved as a file. Open it later from File > Open a saved copy.`);
+    toast(`Plan ${state.active} is saved as a file. Open it later from File > Open file.`);
   };
   $('#open-file').onclick = () => $('#file-input').click();
   $('#file-input').addEventListener('change', async e => {
@@ -1819,7 +1882,7 @@
       d = JSON.parse(await file.text());
       data = cleanPlan(d);
     } catch {
-      toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download a copy.');
+      toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download file.');
       return;
     }
     if (d.kind === 'template') {
