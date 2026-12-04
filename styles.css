@@ -106,8 +106,10 @@ button.copy-btn { font-size: 13px; color: var(--ink-2); padding: 5px 10px; margi
 .output { display: flex; gap: 8px; align-items: center; padding-bottom: 6px; }
 button.quiet { background: none; border-color: transparent; }
 button.quiet:hover { background: var(--card-hover); }
-#clear { background: none; border-color: transparent; color: var(--ink-2); }
-#clear:hover { color: var(--danger); background: var(--card-hover); }
+button.clear-btn { font-size: 13px; color: var(--ink-2); padding: 5px 10px; margin-left: 6px; }
+button.clear-btn:hover { color: var(--danger); background: var(--card-hover); }
+.menu.primary > summary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.menu.primary > summary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
 /* Drop-down menus */
 .menu { position: relative; border: 0; padding: 0; }
@@ -123,7 +125,7 @@ button.quiet:hover { background: var(--card-hover); }
   display: grid; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
 }
-.menu-list button { border: 0; text-align: left; background: none; }
+.menu-list button { border: 0; text-align: left; background: none; white-space: nowrap; }
 .menu-list button:hover { background: var(--card-hover); }
 .menu-list hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; width: 100%; }
 #file-menu .menu-list { min-width: 260px; }

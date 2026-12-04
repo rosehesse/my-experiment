@@ -1731,30 +1731,39 @@
     }
     offerPlan(incoming, 'Someone shared a garden plan with you.', 'The shared plan is now growing in Plan {p}. 🌱');
   }
-  // Ask which plan to replace. The board changes only after a choice.
+  // Open a plan into the current board. If the board has pieces, warn first, because they are replaced.
   let incomingDone = '';
-  function offerPlan(data, title, done) {
-    incoming = data;
-    incomingDone = done;
-    $('#shared-title').textContent = title;
-    $('#shared-info').textContent = `It has ${data.items.length} pieces on a ${data.w}′ × ${data.h}′ board. It replaces the plan you choose, and you can undo this.`;
-    $('#shared-banner').hidden = false;
-    $('#shared-banner button[data-into]').focus();
+  function applyIncoming() {
+    const into = state.active;
+    checkpoint();
+    state.plans[into] = incoming;
+    select(null);
+    save(); renderAll();
+    toast(incomingDone.replace('{p}', into) + (incomingHad ? ' Press Undo to bring back what was there.' : ''));
   }
-  $('#shared-banner').addEventListener('click', e => {
-    const into = e.target.closest('[data-into]')?.dataset.into;
-    if (!into && e.target.id !== 'shared-dismiss') return;
-    if (into && incoming) {
-      checkpoint();
-      state.plans[into] = incoming;
-      state.active = into;
-      select(null);
-      save(); renderAll();
-      toast(incomingDone.replace('{p}', into));
-    }
+  let incomingHad = 0;
+  function closeIncoming() {
     incoming = null;
     $('#shared-banner').hidden = true;
     if (location.hash) history.replaceState(null, '', location.pathname);
+  }
+  function offerPlan(data, title, done) {
+    incoming = data;
+    incomingDone = done;
+    incomingHad = plan().items.length;
+    if (!incomingHad) { applyIncoming(); closeIncoming(); return; }
+    const n = incomingHad;
+    $('#shared-title').textContent = title;
+    $('#shared-info').textContent = `It replaces the ${n} piece${n === 1 ? '' : 's'} on Plan ${state.active}. You can undo this.`;
+    $('#shared-replace').textContent = `Replace Plan ${state.active}`;
+    $('#shared-banner').hidden = false;
+    $('#shared-replace').focus();
+  }
+  $('#shared-banner').addEventListener('click', e => {
+    const into = e.target.closest('[data-into]');
+    if (!into && e.target.id !== 'shared-dismiss') return;
+    if (into && incoming) applyIncoming();
+    closeIncoming();
   });
   window.addEventListener('hashchange', checkSharedLink);
 
@@ -1798,7 +1807,7 @@
   const fileMenu = $('#file-menu');
   $('#save-file').onclick = () => {
     downloadJson(`good-measure-plan-${state.active.toLowerCase()}.json`, planData(plan(), 'plan'));
-    toast(`Plan ${state.active} is saved as a file. Open it later from File > Open plan file.`);
+    toast(`Plan ${state.active} is saved as a file. Open it later from File > Open a saved copy.`);
   };
   $('#open-file').onclick = () => $('#file-input').click();
   $('#file-input').addEventListener('change', async e => {
@@ -1810,12 +1819,12 @@
       d = JSON.parse(await file.text());
       data = cleanPlan(d);
     } catch {
-      toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download plan file.');
+      toast('This file is not a Good Measure plan. Choose a .json file that you downloaded from File > Download a copy.');
       return;
     }
     if (d.kind === 'template') {
       const name = String(d.name || file.name.replace(/\.json$/i, '')).slice(0, 40);
-      if (addTemplate(name, data)) toast(`The template “${name}” is saved in File > Start from a template.`);
+      if (addTemplate(name, data)) toast(`The template “${name}” is saved in File > New from template.`);
       offerPlan(data, `Start a plan from the template “${name}”.`, `Plan {p} now starts from “${name}”.`);
     } else {
       offerPlan(data, `Open the plan file “${file.name}”.`, `Plan {p} now has the plan from “${file.name}”.`);
@@ -1826,7 +1835,7 @@
     if (!plan().items.length) { toast('Place a few pieces first, for example the lot and the buildings. Then save them as a template.'); return; }
     const name = (window.prompt('Name this template. For example: Client A, base layout', '') || '').trim().slice(0, 40);
     if (!name) return;
-    if (addTemplate(name, plan())) toast(`Saved the template “${name}”. Start a plan from it in File > Start from a template.`);
+    if (addTemplate(name, plan())) toast(`Saved the template “${name}”. Start a plan from it in File > New from template.`);
   };
   $('#template-list').addEventListener('click', e => {
     const b = e.target.closest('button');
