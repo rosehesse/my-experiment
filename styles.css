@@ -2,6 +2,7 @@
   --bg: #f5f5f5;
   --panel: #ffffff;
   --coral: #e8664a;
+  --focus: #2d6b4f; /* Green, so that focus does not look like an error. */
   --accent-soft: #fdeae4;
   --border: #dfe2dd;
   --card-hover: #ececec;
@@ -27,6 +28,7 @@
   --bg: #141816;
   --panel: #1c211e;
   --coral: #f28b70;
+  --focus: #8cc7a3;
   --accent-soft: #3a2621;
   --border: #313934;
   --card-hover: #2c332e;
@@ -70,7 +72,7 @@ button {
 }
 button:hover { background: var(--card-hover); }
 button:disabled { opacity: .45; cursor: default; }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, .inspector h3:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, .inspector h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 button.link { border: 0; background: none; padding: 4px 6px; text-decoration: underline; color: var(--ink-2); }
 button.danger { color: var(--danger); }
 button[aria-pressed="true"] { background: var(--dark); color: var(--dark-ink); border-color: var(--dark); }
@@ -86,7 +88,7 @@ input, select {
   min-height: 36px;
 }
 input:hover, select:hover { border-color: var(--border); }
-input:focus, select:focus { border-color: var(--coral); outline: none; }
+input:focus, select:focus { border-color: var(--focus); outline: none; }
 
 /* Header: one slim title bar */
 .appbar { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 16px 20px 8px; background: var(--panel); }

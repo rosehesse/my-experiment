@@ -69,6 +69,7 @@
         { id: 'tree', name: 'Tree', w: 10, h: 10, resize: 'uniform', kind: 'image', art: 'shade-tree' },
         { id: 'bush', name: 'Bush', w: 4, h: 4, resize: 'uniform', kind: 'image',
           styles: { leafy: ['Leafy bush', 'leafy-bush'], flowering: ['Flowering bush', 'flowering-bush'] } },
+        { id: 'house-plant', name: 'Plant', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
         { id: 'hedge', name: 'Hedge', w: 6, h: 2, resize: 'both', layer: 1, kind: 'custom' },
         { id: 'bed', name: 'Garden bed', w: 6, h: 3, resize: 'both', kind: 'bed', fills: true, raisable: true },
         { id: 'curved-bed', name: 'Curved bed', w: 10, h: 6, layer: 1, kind: 'shape', fills: true },
@@ -151,10 +152,17 @@
     {
       index: '', name: 'Living',
       pieces: [
-        styled('sofa', 'Sofa', [['sofa', 'Sofa', 'modular-sofa', 8, 3], ['corner', 'Corner sofa', 'modular-corner', 8, 6], ['single', 'Single seat', 'modular-single-seat', 3, 3]]),
+        sized('sofa', 'Sofa', 1, [['sofa', '3 seats, 84″', 84, 36], ['loveseat', 'Loveseat, 70″', 70, 36], ['large', '3 seats, 94″', 94, 36],
+          ['corner', 'Sectional with chaise, 105″', 105, 70], ['single', 'Single seat, 35″', 35, 36]]),
         ['lounge-chair', 'Armchair', 3, 3],
+        { id: 'ottoman', name: 'Ottoman', w: 2, h: 2, resize: 'both', kind: 'custom' },
         { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom' },
         { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
+        { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom' },
+        sized('fireplace', 'Fireplace', 1, [['48', '48″ wide', 48, 24], ['36', '36″ wide', 36, 24]]),
+        { id: 'tv-console', name: 'TV console', w: 5, h: 1.5, resize: 'both', kind: 'custom' },
+        { id: 'bookshelf', name: 'Bookshelf', w: 3, h: 1, resize: 'both', kind: 'custom' },
+        { id: 'house-plant', name: 'Plant', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
       ],
     },
     {
@@ -163,6 +171,19 @@
         sized('dining-set', 'Dining set', 1, [['six-seat', '6 seats, 72″ table', 72, 64], ['four-seat', '4 seats, 48″ table', 48, 64],
           ['eight-seat', '8 seats, 96″ table', 120, 64], ['round-four', '4 seats, 36″ round', 64, 64], ['round-six', '6 seats, 48″ round', 76, 76]]),
         { id: 'bench', name: 'Bench', w: 4, h: 1.5, resize: 'length', kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Bedroom',
+      pieces: [
+        sized('bed', 'Bed', 1, [['queen', 'Queen, 60″ × 80″', 60, 80], ['twin', 'Twin, 38″ × 75″', 38, 75], ['twin-xl', 'Twin XL, 38″ × 80″', 38, 80],
+          ['full', 'Full, 54″ × 75″', 54, 75], ['king', 'King, 76″ × 80″', 76, 80], ['cal-king', 'California king, 72″ × 84″', 72, 84]]),
+        { id: 'nightstand', name: 'Nightstand', w: 22 / 12, h: 16 / 12, resize: 'both', kind: 'custom' },
+        { id: 'dresser', name: 'Dresser', w: 5, h: 20 / 12, resize: 'both', kind: 'custom' },
+        { id: 'closet', name: 'Closet', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'wardrobe', name: 'Wardrobe', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'desk', name: 'Desk', w: 4, h: 3, resize: 'both', kind: 'custom' },
+        sized('crib', 'Crib', 1, [['standard', 'Standard, 30″ × 54″', 30, 54], ['mini', 'Mini, 26″ × 40″', 26, 40]]),
       ],
     },
     {
@@ -449,6 +470,32 @@
     return `<circle cx="${x - 8}" cy="${y + 5}" r="3" fill="#b7d3bf" stroke="#2d6b4f" stroke-width=".8"/>` + p +
       `<circle cx="${x}" cy="${y}" r="2.4" fill="#f4d27a" stroke="#b98a2e" stroke-width=".7"/>`;
   }
+  // A teddy bear seen from above: ears, head, body, paws, and a little snout.
+  function teddyArt(x, y) {
+    const f = 'fill="#dcae7c" stroke="#8b5e3c" stroke-width=".9"';
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(-12)">` +
+      `<circle cx="-6" cy="12" r="3.6" ${f}/><circle cx="6" cy="12" r="3.6" ${f}/>` +
+      `<circle cx="-8" cy="1" r="3.2" ${f}/><circle cx="8" cy="1" r="3.2" ${f}/>` +
+      `<ellipse cx="0" cy="4" rx="7" ry="8.5" ${f}/>` +
+      `<ellipse cx="0" cy="5" rx="3.6" ry="4.6" fill="#f1d6b3"/>` +
+      `<circle cx="-5.2" cy="-10.5" r="2.8" ${f}/><circle cx="5.2" cy="-10.5" r="2.8" ${f}/>` +
+      `<circle cx="-5.2" cy="-10.5" r="1.3" fill="#f2b8a2"/><circle cx="5.2" cy="-10.5" r="1.3" fill="#f2b8a2"/>` +
+      `<circle cx="0" cy="-6.5" r="6" ${f}/>` +
+      `<ellipse cx="0" cy="-4.4" rx="2.6" ry="2" fill="#f1d6b3" stroke="#8b5e3c" stroke-width=".6"/>` +
+      `<circle cx="0" cy="-5" r=".9" fill="#5a3b26"/>` +
+      `<circle cx="-2.4" cy="-8" r=".8" fill="#5a3b26"/><circle cx="2.4" cy="-8" r=".8" fill="#5a3b26"/></g>`;
+  }
+  // Leaves from the garden round planter art, drawn around (24, 24) in a 48 x 48 box.
+  const HOUSE_LEAVES = '<path d="M24 24C29.4267 27.1067 34.3867 27.1067 38.88 24C34.3867 20.8934 29.4267 20.8934 24 24Z" fill="#F1F0E6" stroke="#2E6B3A"/><path d="M24 24H38.88" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C25.1867 31.6667 29.03 36.48 35.53 38.44C35.0567 31.6733 31.2133 26.86 24 24Z" fill="#D3E6B0" stroke="#2E6B3A"/><path d="M24 24L35.53 38.44" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C19.7733 28.6 18.6766 33.4367 20.71 38.51C24.73 34.81 25.8266 29.9733 24 24Z" fill="#F1F0E6" stroke="#2E6B3A"/><path d="M24 24L20.71 38.51" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C16.26 23.46 10.7133 26.1433 7.35999 32.05C14.0667 33.09 19.6133 30.4066 24 24Z" fill="#D3E6B0" stroke="#2E6B3A"/><path d="M24 24L7.35999 32.05" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C20.4467 18.86 15.9734 16.72 10.58 17.58C13.2934 22.32 17.7667 24.46 24 24Z" fill="#F1F0E6" stroke="#2E6B3A"/><path d="M24 24L10.58 17.58" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C26.24 16.5667 24.85 10.5667 19.83 6C17.3367 12.3067 18.7267 18.3067 24 24Z" fill="#D3E6B0" stroke="#2E6B3A"/><path d="M24 24L19.83 6" stroke="#84AD45" stroke-width="0.7"/><path d="M24 24C29.8 21.6733 32.88 17.7833 33.24 12.33C28.0133 13.93 24.9333 17.82 24 24Z" fill="#F1F0E6" stroke="#2E6B3A"/><path d="M24 24L33.24 12.33" stroke="#84AD45" stroke-width="0.7"/>';
+  // A small potted plant: five leaves around the middle.
+  function plantArt(x, y, r) {
+    let p = '';
+    for (let k = 0; k < 5; k++) {
+      const a = k * 72 - 90, t = a * Math.PI / 180;
+      p += `<ellipse cx="${(x + Math.cos(t) * r * 0.5).toFixed(1)}" cy="${(y + Math.sin(t) * r * 0.5).toFixed(1)}" rx="${(r * 0.5).toFixed(1)}" ry="${(r * 0.25).toFixed(1)}" transform="rotate(${a} ${(x + Math.cos(t) * r * 0.5).toFixed(1)} ${(y + Math.sin(t) * r * 0.5).toFixed(1)})" fill="#b7d3bf" stroke="#2d6b4f" stroke-width=".8"/>`;
+    }
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#e8c2a8" stroke="#a8765a" stroke-width=".9"/>` + p;
+  }
   function fruitBowl(x, y) {
     return `<circle cx="${x}" cy="${y}" r="10" fill="#ffffff" stroke="#6b7079" stroke-width="1"/>` +
       `<circle cx="${x - 3}" cy="${y - 2}" r="3.4" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8"/>` +
@@ -522,6 +569,201 @@
       if (type === 'counter') s += `<rect x="1" y="1" width="${W - 2}" height="3.5" fill="#d6cdbb" stroke="#857b6a" stroke-width="1"/>`;
       else s += fruitBowl(W / 2, top / 2);
       return open + s + '</svg>';
+    }
+    if (type === 'house-plant') {
+      // The leaves of the garden planter without the pot, with a second, darker layer behind for fullness.
+      return `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 48 48"><g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+        `<g transform="rotate(26 24 24) translate(24 24) scale(1.25) translate(-24 -24)" opacity=".9">${HOUSE_LEAVES.replace(/#F1F0E6|#D3E6B0/g, '#b7d3a0')}</g>` +
+        `<g transform="translate(24 24) scale(1.35) translate(-24 -24)">${HOUSE_LEAVES}</g></g></svg>`;
+    }
+    if (type === 'sofa') {
+      // Arms and a back cushion around tufted seat cushions, with two throw pillows, as in the floor plan sketches.
+      const st = opts.style || 'sofa', aw = 10, bk = 16, D = 36 / 12 * PX;
+      const frame = 'fill="#e9dcc6" stroke="#8a7660" stroke-width="1.5"', cush = 'fill="#f8f1e5" stroke="#8a7660" stroke-width="1"';
+      let s = '';
+      const seat = (x, y, w, h) => {
+        let t = `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="6" ${cush}/>`;
+        const n = Math.max(1, Math.round(h / 34));
+        for (let k = 0; k < n; k++) for (const f of [0.33, 0.67]) {
+          t += `<circle cx="${(x + w * f).toFixed(1)}" cy="${(y + h * (k + 0.5) / n).toFixed(1)}" r="1.1" fill="#8a7660"/>`;
+        }
+        return t;
+      };
+      const pillow = (x, y, a, f, e) => `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" rx="6" fill="${f}" stroke="${e}" stroke-width=".9" transform="rotate(${a} ${x} ${y})"/>` +
+        `<path d="M${x - 6} ${y}H${x + 6}" stroke="${e}" stroke-width=".7" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`;
+      if (st === 'corner') {
+        const cw = D;
+        s += `<path d="M1 7Q1 1 7 1H${W - 7}Q${W - 1} 1 ${W - 1} 7V${D - 7}Q${W - 1} ${D - 1} ${W - 7} ${D - 1}H${cw}V${H - 7}Q${cw} ${H - 1} ${cw - 6} ${H - 1}H7Q1 ${H - 1} 1 ${H - 7}Z" ${frame}/>` +
+          `<rect x="${aw}" y="3" width="${W - 2 * aw}" height="${bk - 3}" rx="5" ${cush}/>` +
+          seat(aw + 1, bk + 2, cw - aw - 2, H - bk - 6);
+        const n = 2, sw = (W - aw - cw - 2) / n;
+        for (let k = 0; k < n; k++) s += seat(cw + 1 + k * sw, bk + 2, sw - 2, D - bk - 6);
+        s += pillow(aw + 15, bk + 12, -14, '#F0CAB5', '#B96E52') + pillow(W - aw - 16, bk + 12, 12, '#DAE8C6', '#3E6E42');
+        return open + s + '</svg>';
+      }
+      const n = st === 'single' ? 1 : st === 'loveseat' ? 2 : 3, sw = (W - 2 * aw - 2) / n;
+      s += `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="7" ${frame}/>` +
+        `<rect x="${aw}" y="3" width="${W - 2 * aw}" height="${bk - 3}" rx="5" ${cush}/>`;
+      for (let k = 0; k < n; k++) s += seat(aw + 1 + k * sw, bk + 2, sw - 2, H - bk - 6);
+      if (n > 1) s += pillow(aw + 15, bk + 12, -14, '#F0CAB5', '#B96E52') + pillow(W - aw - 16, bk + 12, 12, '#DAE8C6', '#3E6E42');
+      else s += pillow(W / 2, bk + 12, 8, '#F0CAB5', '#B96E52');
+      return open + s + '</svg>';
+    }
+    if (type === 'ottoman') {
+      // A soft, tufted cushion in the sofa fabric.
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="#e9dcc6" stroke="#8a7660" stroke-width="1.5"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="6" fill="#f8f1e5" stroke="#8a7660" stroke-width="1"/>`;
+      const cx = Math.max(1, Math.round(W / 24)), cy = Math.max(1, Math.round(H / 24));
+      for (let i = 1; i <= cx; i++) for (let j = 1; j <= cy; j++) s += `<circle cx="${(W * i / (cx + 1)).toFixed(1)}" cy="${(H * j / (cy + 1)).toFixed(1)}" r="1.2" fill="#8a7660"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'rug') {
+      // A border, a field of small diamonds, and fringe at the two short ends.
+      const b = Math.min(10, Math.min(W, H) / 6);
+      let fr = '', dia = '';
+      for (let y = 4; y < H - 3; y += 3) fr += `M0.5 ${y}H3.5M${W - 3.5} ${y}H${W - 0.5}`;
+      for (let x = b + 12; x < W - b - 6; x += 16) for (let y = b + 10; y < H - b - 6; y += 14) dia += `M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z`;
+      return open + `<path d="${fr}" stroke="#b96e52" stroke-width=".8"/>` +
+        `<rect x="3.5" y="1" width="${W - 7}" height="${H - 2}" rx="2" fill="#f0cab5" stroke="#b96e52" stroke-width="1.2"/>` +
+        `<rect x="${b}" y="${b}" width="${W - 2 * b}" height="${H - 2 * b}" rx="1" fill="#fbf3ea" stroke="#b96e52" stroke-width=".9"/>` +
+        `<path d="${dia}" fill="#f6dccd" stroke="#d99a7f" stroke-width=".7"/></svg>`;
+    }
+    if (type === 'fireplace') {
+      // A stone surround at the back, a firebox with logs and a flame, and a hearth in front.
+      const sh = H * 0.6, fw = W * 0.5, fx = (W - fw) / 2, cx = W / 2;
+      return open + `<rect x="1" y="${sh - 2}" width="${W - 2}" height="${H - sh + 1}" rx="2" fill="#d6cdbb" stroke="#857b6a" stroke-width="1.2"/>` +
+        `<rect x="1" y="1" width="${W - 2}" height="${sh}" rx="2" fill="#ece6da" stroke="#857b6a" stroke-width="1.5"/>` +
+        `<path d="M1 6H${W - 1}" stroke="#a89d88" stroke-width="1"/>` +
+        `<rect x="${fx}" y="9" width="${fw}" height="${sh - 9}" rx="2" fill="#5b4a3e" stroke="#3f332a" stroke-width="1"/>` +
+        `<path d="M${cx - 10} ${sh - 5}L${cx + 8} ${sh - 10}M${cx - 8} ${sh - 10}L${cx + 10} ${sh - 5}" stroke="#a8765a" stroke-width="3.2" stroke-linecap="round"/>` +
+        `<path d="M${cx} ${sh - 7}C${cx - 6} ${sh - 11} ${cx - 3} ${sh - 15} ${cx} ${sh - 19}C${cx + 1} ${sh - 15} ${cx + 6} ${sh - 12} ${cx} ${sh - 7}Z" fill="#f2b8a2" stroke="#e8664a" stroke-width=".9"/>` +
+        `<path d="M${cx} ${sh - 8}C${cx - 2.5} ${sh - 10} ${cx - 1} ${sh - 12} ${cx} ${sh - 14}C${cx + 1} ${sh - 12} ${cx + 2.5} ${sh - 10} ${cx} ${sh - 8}Z" fill="#f4d27a"/></svg>`;
+    }
+    if (type === 'tv-console') {
+      // A wood top with a thin TV along the back, a plant at one end, and a small box at the other.
+      const tw = Math.min(W * 0.6, 55 / 12 * PX), cy = H / 2;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<ellipse cx="${W / 2}" cy="${cy + 2}" rx="${Math.min(14, tw / 4)}" ry="4" fill="#c3c8cd" stroke="#5b6068" stroke-width=".8"/>` +
+        `<rect x="${(W - tw) / 2}" y="${cy - 4}" width="${tw}" height="4" rx="1.5" fill="#3b3f45"/>` +
+        plantArt(12 + Math.min(8, H * 0.22), cy, Math.min(8, H * 0.22)) +
+        `<rect x="${W - 22}" y="${cy - 4}" width="12" height="9" rx="1.5" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'bookshelf') {
+      // A wood case with rows of books in mixed colors and heights, and a small plant.
+      const tones = [['#f2b8a2', '#b96e52'], ['#cfe2d3', '#4d8f6a'], ['#cfe3ea', '#5f7f8a'], ['#fdf0c8', '#b98a2e'], ['#eceef1', '#6b7079']];
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="1" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+      let x = 5, k = 0;
+      const pr = Math.min(7, (H - 8) / 2.4), plantAt = W > 50 ? W - 9 - pr : -1;
+      while (x < W - 6) {
+        if (plantAt > 0 && x > plantAt - pr - 2) break;
+        const bw = 3 + ((k * 0.618) % 1) * 3, bh = (H - 10) * (0.6 + ((k * 0.382) % 1) * 0.4), [f, e] = tones[(k * 2) % tones.length];
+        s += `<rect x="${x.toFixed(1)}" y="5" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx=".8" fill="${f}" stroke="${e}" stroke-width=".7"/>`;
+        x += bw + 0.6; k++;
+      }
+      if (plantAt > 0) s += plantArt(plantAt, H / 2, pr);
+      return open + s + '</svg>';
+    }
+    if (type === 'bed') {
+      // A wood frame with a headboard, puffy pillows set a little askew, and a sage quilt.
+      // The quilt drapes past the mattress edges, folds back in a soft curve, and has one corner turned down.
+      const two = !(opts.style === 'twin' || opts.style === 'twin-xl'), mx = 4, my = 8, mw = W - 2 * mx;
+      const n = two ? 2 : 1, gap = 5, pw = Math.min(52, (mw - 10 - gap * (n - 1)) / n), ph = 22;
+      const puffy = (x, y, w, h) => `M${x + 5} ${y}Q${x + w / 2} ${y - 2.5} ${x + w - 5} ${y}Q${x + w} ${y} ${x + w} ${y + 5}` +
+        `Q${x + w + 2} ${y + h / 2} ${x + w} ${y + h - 5}Q${x + w} ${y + h} ${x + w - 5} ${y + h}Q${x + w / 2} ${y + h + 2.5} ${x + 5} ${y + h}` +
+        `Q${x} ${y + h} ${x} ${y + h - 5}Q${x - 2} ${y + h / 2} ${x} ${y + 5}Q${x} ${y} ${x + 5} ${y}Z`;
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="1" y="1" width="${W - 2}" height="7" rx="2" fill="#cea475" stroke="#886649" stroke-width="1.2"/>` +
+        `<rect x="${mx}" y="${my}" width="${mw}" height="${H - my - 4}" rx="5" fill="#fbf8f2" stroke="#b8ad9c" stroke-width="1"/>`;
+      const px0 = W / 2 - (n * pw + (n - 1) * gap) / 2;
+      for (let k = 0; k < n; k++) {
+        const x = px0 + k * (pw + gap), y = my + 5, a = n === 1 ? -3 : k ? 3 : -3, c = `${x + pw / 2} ${y + ph / 2}`;
+        s += `<g transform="rotate(${a} ${c})"><path d="${puffy(x, y, pw, ph)}" fill="#ffffff" stroke="#9aa0a8" stroke-width="1"/>` +
+          `<path d="M${x + pw * 0.3} ${y + ph * 0.55}Q${x + pw / 2} ${y + ph * 0.4} ${x + pw * 0.7} ${y + ph * 0.55}" fill="none" stroke="#d5d9de" stroke-width="1" stroke-linecap="round"/></g>`;
+      }
+      // The quilt starts below the pillows. Its fold has a wavy top edge and a soft lower edge.
+      const by = my + ph + 12, fb = 13, L = 2, R = W - 2, Bt = H - 3;
+      s += `<path d="M${L} ${by + 2}Q${W * 0.3} ${by - 2} ${W * 0.55} ${by + 1}T${R} ${by}V${Bt - 3}Q${R} ${Bt} ${R - 3} ${Bt}H${L + 3}Q${L} ${Bt} ${L} ${Bt - 3}Z" fill="#cfe2d3" stroke="#4d8f6a" stroke-width="1.1"/>` +
+        `<path d="M${L} ${by + 2}Q${W * 0.3} ${by - 2} ${W * 0.55} ${by + 1}T${R} ${by}V${by + fb}Q${W * 0.6} ${by + fb + 3} ${W * 0.35} ${by + fb}T${L} ${by + fb + 1}Z" fill="#b7d3bf" stroke="#4d8f6a" stroke-width="1.1"/>`;
+      // A corner turned down at the top right, showing the lighter underside.
+      const cs = Math.min(16, mw * 0.22);
+      s += `<path d="M${R - cs} ${by + fb + 0.5}L${R} ${by + fb}L${R} ${by + fb + cs}Z" fill="#fbf8f2" stroke="none"/>` +
+        `<path d="M${R - cs} ${by + fb + 0.5}Q${R - cs * 0.35} ${by + fb + cs * 0.35} ${R} ${by + fb + cs}L${R - cs * 0.15} ${by + fb + cs * 0.85}Q${R - cs * 0.75} ${by + fb + cs * 0.75} ${R - cs} ${by + fb + 0.5}Z" fill="#e3efe5" stroke="#4d8f6a" stroke-width=".9"/>`;
+      // A few soft wrinkles.
+      const wr = [[0.25, 0.55, 0.18], [0.6, 0.72, 0.2], [0.35, 0.86, 0.15]];
+      for (const [fx, fy, fl] of wr) {
+        const x = W * fx, y = by + fb + (Bt - by - fb) * fy, l = mw * fl;
+        if (y < Bt - 6) s += `<path d="M${x} ${y}Q${x + l / 2} ${y - 3} ${x + l} ${y + 1}" fill="none" stroke="#8fbf9f" stroke-width=".9" stroke-linecap="round"/>`;
+      }
+      return open + s + '</svg>';
+    }
+    if (type === 'crib') {
+      // Slatted rails around a fitted sheet. No pillows or blankets, as for safe sleep.
+      let slats = '';
+      for (let x = 8; x < W - 6; x += 6) slats += `M${x} 2.5V6.5M${x} ${H - 6.5}V${H - 2.5}`;
+      for (let y = 8; y < H - 6; y += 6) slats += `M2.5 ${y}H6.5M${W - 6.5} ${y}H${W - 2.5}`;
+      let dots = '';
+      for (let k = 0; k < Math.round(W * H / 220); k++) {
+        const x = 12 + ((k * 0.7548777 + 0.4) % 1) * (W - 24), y = 12 + ((k * 0.5698403 + 0.2) % 1) * (H - 24);
+        dots += `M${x.toFixed(1)} ${y.toFixed(1)}h.01`;
+      }
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#fcefd7" stroke="#886649" stroke-width="1.5"/>` +
+        `<path d="${slats}" stroke="#b28964" stroke-width="1.1" stroke-linecap="round"/>` +
+        `<rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="3" fill="#cfe3ea" stroke="#5f7f8a" stroke-width="1"/>` +
+        `<path d="${dots}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>` + teddyArt(W * 0.6, H * 0.68) + '</svg>';
+    }
+    if (type === 'nightstand' || type === 'dresser') {
+      // A wood top with a darker front edge. A nightstand holds a lamp and a book. A dresser holds a plant and a tray.
+      const m = Math.min(W, H);
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 11}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+      if (type === 'nightstand') {
+        // The lamp shade fits the top, but never grows wider than 12 in.
+        const r = Math.min(m * 0.24, 12), cx = W * 0.4, cy = (H - 7) / 2 + 1;
+        s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fdf0c8" stroke="#b98a2e" stroke-width="1"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r * 0.35}" fill="#f4d27a" stroke="#b98a2e" stroke-width=".8"/>` +
+          `<rect x="${W * 0.66}" y="${cy - 5}" width="8" height="11" rx="1" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8" transform="rotate(12 ${W * 0.66 + 4} ${cy})"/>`;
+      } else {
+        const cy = (H - 7) / 2 + 1;
+        s += plantArt(W * 0.22, cy, Math.min(11, m * 0.3)) +
+          `<rect x="${W * 0.62}" y="${cy - 6}" width="${Math.min(30, W * 0.22)}" height="12" rx="3" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+          `<circle cx="${W * 0.62 + 7}" cy="${cy}" r="2.5" fill="#f4d27a" stroke="#b98a2e" stroke-width=".7"/>`;
+      }
+      return open + s + '</svg>';
+    }
+    if (type === 'closet') {
+      // A rod down the middle with clothes on hangers, in a mix of colors.
+      const tones = [['#cfe2d3', '#4d8f6a'], ['#f2b8a2', '#b96e52'], ['#cfe3ea', '#5f7f8a'], ['#fdf0c8', '#b98a2e'], ['#eceef1', '#6b7079']];
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#f3e6cf" stroke="#886649" stroke-width="1.5"/>`;
+      let k = 0;
+      for (let x = 9; x < W - 8; x += 7, k++) {
+        const [f, e] = tones[(k * 3) % tones.length];
+        s += `<rect x="${x - 2.5}" y="7" width="5" height="${H - 14}" rx="2.5" fill="${f}" stroke="${e}" stroke-width=".8"/>`;
+      }
+      s += `<path d="M4 ${H / 2}H${W - 4}" stroke="#6b7079" stroke-width="1.6" stroke-linecap="round"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'wardrobe') {
+      // A wood cabinet with two doors at the front and a hanger as a marker.
+      // The hanger fits the box, but never grows wider than about 12 in.
+      const k = Math.min(H * 0.55 / 13, W * 0.5 / 22, 1.1);
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 10}" rx="1" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<path d="M${W / 2} ${H - 6}V${H - 1}" stroke="#886649" stroke-width="1"/>` +
+        `<g transform="translate(${W / 2} ${(H - 6) / 2 + 2 + k}) scale(${k.toFixed(3)})" fill="none" stroke="#6b7079" stroke-width="${(1.4 / k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">` +
+        '<path d="M-2 -7.5a2 2 0 1 1 2 2V-4"/><path d="M0 -4L-11 3.5H11Z"/></g></svg>';
+    }
+    if (type === 'desk') {
+      // A chair at the front, tucked under a wood top with a laptop and a mug.
+      const top = Math.max(PX, H - CHAIR_OUT);
+      return open + chairArt(W / 2, top + CHAIR_OUT - CHAIR_D / 2, 90) +
+        `<rect x="1" y="1" width="${W - 2}" height="${top - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${top - 10}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<rect x="${W / 2 - 14}" y="${top / 2 - 10}" width="28" height="19" rx="2" fill="#dfe2e5" stroke="#5b6068" stroke-width="1"/>` +
+        `<rect x="${W / 2 - 11}" y="${top / 2 - 7}" width="22" height="9" rx="1" fill="#c3c8cd"/>` +
+        `<circle cx="${W - 16}" cy="${top / 2}" r="4.5" fill="#f2b8a2" stroke="#b96e52" stroke-width=".9"/>` +
+        `<circle cx="${W - 16}" cy="${top / 2}" r="2.2" fill="#a8765a"/></svg>`;
     }
     if (type === 'dining-set') {
       // Chairs first, tucked under the table, then the table top with a plate at each seat and flowers in the middle.
