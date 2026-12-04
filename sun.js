@@ -1,4 +1,4 @@
-/* Sun position math for the garden planner. Approximate: good to about 30 minutes and a few degrees. */
+/* Sun position math for Gardenometry. Approximate: good to about 30 minutes and a few degrees. */
 window.SUN = (() => {
   'use strict';
   const rad = d => d * Math.PI / 180;

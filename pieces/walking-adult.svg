@@ -6,16 +6,16 @@
 <path d="M20 40L19 52" stroke="#7A8A7C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
 <ellipse cx="18.8" cy="56" rx="3.3" ry="5" fill="#6B655C" stroke="#544B3D" stroke-width="1"/>
 <path d="M11.5 36L10 26" stroke="#544B3D" stroke-width="7.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M11.5 36L10 26" stroke="#D6A082" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M11.5 36L10 26" stroke="#E0A273" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M11.5 36L11 32" stroke="#544B3D" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M11.5 36L11 32" stroke="#EFCFC4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="9.6" cy="23.6" rx="2.6" ry="2.6" fill="#D6A082" stroke="#544B3D" stroke-width="1"/>
+<path d="M11.5 36L11 32" stroke="#F2C4A6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="9.6" cy="23.6" rx="2.6" ry="2.6" fill="#E0A273" stroke="#544B3D" stroke-width="1"/>
 <path d="M36.5 38L38 48" stroke="#544B3D" stroke-width="7.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M36.5 38L38 48" stroke="#D6A082" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M36.5 38L38 48" stroke="#E0A273" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M36.5 38L37 42" stroke="#544B3D" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M36.5 38L37 42" stroke="#EFCFC4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse cx="38.4" cy="50.4" rx="2.6" ry="2.6" fill="#D6A082" stroke="#544B3D" stroke-width="1"/>
-<ellipse cx="24" cy="37" rx="13" ry="7.2" fill="#EFCFC4" stroke="#544B3D" stroke-width="1.1" transform="rotate(-6 24 37)"/>
-<ellipse cx="24" cy="36.5" rx="7.4" ry="7.4" fill="#D6A082" stroke="#544B3D" stroke-width="1.1"/>
+<path d="M36.5 38L37 42" stroke="#F2C4A6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="38.4" cy="50.4" rx="2.6" ry="2.6" fill="#E0A273" stroke="#544B3D" stroke-width="1"/>
+<ellipse cx="24" cy="37" rx="13" ry="7.2" fill="#F2C4A6" stroke="#544B3D" stroke-width="1.1" transform="rotate(-6 24 37)"/>
+<ellipse cx="24" cy="36.5" rx="7.4" ry="7.4" fill="#E0A273" stroke="#544B3D" stroke-width="1.1"/>
 <path d="M16.8 38A7.4 7.4 0 1 1 31.2 38Q24 43.8 16.8 38Z" fill="#3F302A" stroke="#544B3D" stroke-width="1.1" stroke-linejoin="round"/>
 </svg>

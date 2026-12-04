@@ -3,6 +3,6 @@
 <ellipse cx="64.8" cy="52.8" rx="9" ry="6" stroke="#FFFFFF" stroke-width="1.6" stroke-opacity="0.95"/>
 <ellipse cx="64.8" cy="52.8" rx="19" ry="12.5" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.75"/>
 <ellipse cx="64.8" cy="52.8" rx="29" ry="19" stroke="#FFFFFF" stroke-width="1.4" stroke-opacity="0.5"/>
-<path d="M103.68 43.48C109.203 43.48 113.68 40.346 113.68 36.48C113.68 32.614 109.203 29.48 103.68 29.48C98.1571 29.48 93.68 32.614 93.68 36.48C93.68 40.346 98.1571 43.48 103.68 43.48Z" fill="#E1EBDB" stroke-linecap="round" stroke-linejoin="round" stroke="#4F7049"/>
-<path d="M103.68 36.48L111.68 32.48" stroke-linecap="round" stroke-linejoin="round" stroke="#4F7049"/>
+<path d="M103.68 43.48C109.203 43.48 113.68 40.346 113.68 36.48C113.68 32.614 109.203 29.48 103.68 29.48C98.1571 29.48 93.68 32.614 93.68 36.48C93.68 40.346 98.1571 43.48 103.68 43.48Z" fill="#DAE8C6" stroke-linecap="round" stroke-linejoin="round" stroke="#3E6E42"/>
+<path d="M103.68 36.48L111.68 32.48" stroke-linecap="round" stroke-linejoin="round" stroke="#3E6E42"/>
 </svg>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Garden planner</title>
-  <link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+  <title>Gardenometry</title>
+  <link rel="icon" href="logo.svg?v=4" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
@@ -15,22 +15,12 @@
       document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=64">
+  <link rel="stylesheet" href="styles.css?v=84">
 </head>
 <body>
   <header class="appbar">
-    <div>
-      <p class="eyebrow">Field notes &nbsp;/&nbsp; 01</p>
-      <h1>Garden planner</h1>
-      <p class="lede">Plan your yard to scale. Drag pieces onto the grid, move them around, and compare two layouts.</p>
-    </div>
+    <h1 class="brand"><img src="logo.svg?v=4" alt="" width="52" height="52">Gardenometry</h1>
     <div class="appbar-end">
-    <div class="scale" aria-label="Scale: one quarter inch equals one foot">
-      <p class="eyebrow">Architectural scale</p>
-      <p class="scale-value">¼″ = 1′ &nbsp;/&nbsp; 1:48</p>
-      <div class="scale-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="scale-labels" aria-hidden="true"><span>0</span><span>5′</span><span>10′</span></div>
-    </div>
       <button id="theme" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
     </div>
   </header>
@@ -125,9 +115,9 @@
     <p class="credit">Grown by <a href="https://rosehesse.com" target="_blank" rel="noopener">Rose</a> <span class="sprout" aria-hidden="true">🌱</span></p>
   </footer>
 
-  <script src="bed-art.js?v=64"></script>
-  <script src="sun.js?v=64"></script>
-  <script src="zip-lat.js?v=64"></script>
-  <script src="app.js?v=64"></script>
+  <script src="bed-art.js?v=84"></script>
+  <script src="sun.js?v=84"></script>
+  <script src="zip-lat.js?v=84"></script>
+  <script src="app.js?v=84"></script>
 </body>
 </html>

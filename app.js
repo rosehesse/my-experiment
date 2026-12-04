@@ -1,11 +1,11 @@
-/* Garden planner: a to-scale yard layout tool. 1 ft = 24 board units. */
+/* Gardenometry: a to-scale yard layout tool. 1 ft = 24 board units. */
 (() => {
   'use strict';
 
   const PX = 24;            // board units per foot
   const SNAP = 0.5;         // snap step in feet
-  const M = { l: 34, t: 24, r: 14, b: 14 }; // ruler margins in board units
-  const STORE_KEY = 'garden-planner-v1';
+  const M = { l: 34, t: 24, r: 14, b: 34 }; // ruler margins in board units
+  const STORE_KEY = 'garden-planner-v1'; // Keep the old key, so that saved plans still load.
   const NS = 'http://www.w3.org/2000/svg';
   const BIG_TREES = new Set(['tree']);
   const PEOPLE_UNDERLAYS = new Set(['lounging-blanket', 'sunbathing-towel']);
@@ -32,13 +32,13 @@
     {
       index: '', name: 'Structures & paths',
       pieces: [
-        { id: 'patio', name: 'Patio', w: 12, h: 10, resize: 'both', layer: 0, kind: 'custom' },
+        { id: 'patio', name: 'Patio & deck', w: 12, h: 10, resize: 'both', layer: 0, kind: 'custom',
+          surfaces: { pavers: 'Pavers', wood: 'Wood deck', concrete: 'Concrete', gravel: 'Gravel' } },
         { id: 'curved-path', name: 'Curved path', w: 16, h: 7, layer: 0, kind: 'shape' },
         { id: 'fence', name: 'Fence', w: 8, h: 0.5, resize: 'length', layer: 2, kind: 'custom' },
         { id: 'building', name: 'Building', w: 12, h: 10, resize: 'both', layer: 1, kind: 'custom',
           roofs: { peaked: 'Peaked', flat: 'Flat' } },
         { id: 'greenhouse', name: 'Greenhouse', w: 7.5, h: 6, resize: 'both', layer: 1, kind: 'custom' },
-        { id: 'deck', name: 'Deck', w: 12, h: 8, resize: 'both', layer: 0, kind: 'custom' },
         { id: 'pergola', name: 'Pergola', w: 12, h: 10, resize: 'both', layer: 3, kind: 'image' },
         { id: 'trellis', name: 'Trellis', w: 8, h: 0.5, resize: 'length', layer: 2, kind: 'custom' },
         { id: 'gate', name: 'Gate', w: 5, h: 0.5, resize: 'length', layer: 2, kind: 'custom' },
@@ -133,17 +133,17 @@
       return def;
     });
   }
-  const ART_V = 6; // Change this number when the piece art files change.
+  const ART_V = 9; // Change this number when the piece art files change.
   const isShape = it => DEFS[it.type].kind === 'shape';
 
   /* ---------- Fill patterns (shared by the board and thumbnails) ---------- */
   // Bed fills. Flowers and vegetables use the Figma bed art; greenery is a leafy planting.
   const GREENERY = {
-    frame: '#d3e2cb', edge: '#4f7049', soil: '#f1f0e6',
-    tile: '<g fill="#e1ebdb" stroke="#4f7049" stroke-width=".9">' +
+    frame: '#ccdcc0', edge: '#4f7a4a', soil: '#e7eee0',
+    tile: '<g fill="#cfe2bd" stroke="#4f7a4a" stroke-width=".9">' +
       '<path d="M12 5c4 3 4 10 0 13c-4-3-4-10 0-13z"/><path d="M36 29c4 3 4 10 0 13c-4-3-4-10 0-13z"/>' +
       '<path d="M30 12c3-4 10-4 13 0c-3 4-10 4-13 0z"/><path d="M5 36c3-4 10-4 13 0c-3 4-10 4-13 0z"/></g>' +
-      '<path d="M12 7v10M36 31v10M32 12h9M7 36h9" stroke="#86A47C" stroke-width=".8"/>',
+      '<path d="M12 7v10M36 31v10M32 12h9M7 36h9" stroke="#7aa77a" stroke-width=".8"/>',
   };
   const FILLS = {
     flowers: ['Flowers', window.BED_ART.flowers],
@@ -167,13 +167,13 @@
       '<path d="M2 4l5 2M11 3l4 3M4 12l4-2M13 13l5 1M7 17l3 2" stroke="#8a6446" stroke-width="1.6" stroke-linecap="round"/></pattern>' +
     '<pattern id="bedfill" width="36" height="36" patternUnits="userSpaceOnUse">' +
       '<rect width="36" height="36" fill="#f1f0e6"/>' +
-      '<g fill="#e1ebdb" stroke="#4f7049" stroke-width=".9">' +
+      '<g fill="#d3e6b0" stroke="#2e6b3a" stroke-width=".9">' +
       '<path d="M9 4c3 2 3 7 0 9c-3-2-3-7 0-9z"/><path d="M27 22c3 2 3 7 0 9c-3-2-3-7 0-9z"/></g>' +
-      '<path d="M9 6v6M27 24v6" stroke="#86A47C" stroke-width=".8"/></pattern>';
+      '<path d="M9 6v6M27 24v6" stroke="#84AD45" stroke-width=".8"/></pattern>';
 
-  PATTERNS += '<pattern id="lawn" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#E3ECD6"/>' +
+  PATTERNS += '<pattern id="lawn" width="34" height="34" patternUnits="userSpaceOnUse"><rect width="34" height="34" fill="#e2edd3"/>' +
     '<path d="M8 6C6 6.7 4.7 8.7 4 12C2.7 9.3 1.3 8.7 0 10M4 12C3.3 8.7 2.3 6.3 1 5M25 23C23 23.7 21.7 25.7 21 29C19.7 26.3 18.3 25.7 17 27M21 29C20.3 25.7 19.3 23.3 18 22" ' +
-    'fill="none" stroke="#8DA785" stroke-linecap="round" stroke-linejoin="round"/></pattern>';
+    'fill="none" stroke="#86b07a" stroke-linecap="round" stroke-linejoin="round"/></pattern>';
 
   PATTERNS += Object.entries(FILLS).map(([k, [, a]]) =>
     `<pattern id="fill-${k}" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="${a.soil}"/>${a.tile}</pattern>`).join('');
@@ -235,7 +235,7 @@
   /* ---------- Generated art ---------- */
   function shapeInner(type, pts, width, surface, bedFill) {
     if (type === 'lawn') {
-      return `<path d="${pathD(pts, true)}" fill="url(#lawn)" stroke="#65845D" stroke-width="2" stroke-linejoin="round"/>`;
+      return `<path d="${pathD(pts, true)}" fill="url(#lawn)" stroke="#5f8f5a" stroke-width="2" stroke-linejoin="round"/>`;
     }
     if (type === 'curved-bed') {
       const k = FILLS[bedFill] ? bedFill : 'flowers';
@@ -264,9 +264,30 @@
     return `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><defs>${PATTERNS}</defs>${shapeInner(type, pts, width, 'gravel', 'flowers')}</svg>`;
   }
 
-  // One hedge shrub from the Figma hedge pieces, drawn in a 48 x 48 cell.
-  const SHRUB = '<path d="M43.85 24C45.66 30.7 43.17 35.49 36.38 38.37C31.84 43.85 26.24 45.03 19.58 41.91C12.12 42.05 7.63 38.74 6.11 31.97C1.34 26.66 1.34 21.34 6.11 16.03C7.63 9.26 12.12 5.95 19.58 6.09C26.24 2.97 31.84 4.15 36.38 9.63C43.17 12.51 45.66 17.3 43.85 24Z" stroke="#86A47C" stroke-width="1.5" stroke-linejoin="round"/>' +
-    '<path d="M24.93 33.67C25.6 30.34 27.93 29.34 31.93 30.67M10.89 26.38C11.56 23.05 13.89 22.05 17.89 23.38M24.27 17.94C24.94 14.61 27.27 13.61 31.27 14.94" fill="none" stroke="#86A47C" stroke-width=".9" stroke-linecap="round"/>';
+  // One hedge shrub from the Figma hedge pieces, drawn in a 48 x 48 cell. Every shrub keeps this outline.
+  const SHRUB = '<path d="M43.85 24C45.66 30.7 43.17 35.49 36.38 38.37C31.84 43.85 26.24 45.03 19.58 41.91C12.12 42.05 7.63 38.74 6.11 31.97C1.34 26.66 1.34 21.34 6.11 16.03C7.63 9.26 12.12 5.95 19.58 6.09C26.24 2.97 31.84 4.15 36.38 9.63C43.17 12.51 45.66 17.3 43.85 24Z" stroke="#4d8f6a" stroke-width="1.5" stroke-linejoin="round"/>';
+  // The leaf lines inside a shrub: curved strokes, evenly spaced like the flowers in a bed.
+  // Five sit on a ring and one sits in the middle. Each shrub turns the ring and tilts, sizes,
+  // and bends its strokes a little differently. The same shrub number always gets the same lines.
+  function shrubLines(k) {
+    let seed = k * 9301 + 49297;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const f = n => n.toFixed(1);
+    const spin = rnd() * Math.PI * 2;
+    const spots = [[24, 24, spin + Math.PI / 2]];
+    for (let j = 0; j < 5; j++) {
+      const a = spin + j * Math.PI * 2 / 5;
+      spots.push([24 + Math.cos(a) * 11, 24 + Math.sin(a) * 10, a + Math.PI / 2]);
+    }
+    let d = '';
+    for (const [cx, cy, along] of spots) {
+      // Each stroke runs along the ring and bows outward, like the edge of a leaf.
+      const t = along + (rnd() - 0.5) * 0.7, len = 2.6 + rnd() * 1.2, bow = len * (0.9 + rnd() * 0.5);
+      const dx = Math.cos(t) * len, dy = Math.sin(t) * len;
+      d += `M${f(cx - dx)} ${f(cy - dy)}Q${f(cx + dy / len * bow)} ${f(cy - dx / len * bow)} ${f(cx + dx)} ${f(cy + dy)}`;
+    }
+    return `<path d="${d}" fill="none" stroke="#4d8f6a" stroke-width=".9" stroke-linecap="round"/>`;
+  }
 
   function customSvg(type, wFt, hFt, opts = {}) {
     const W = wFt * PX, H = hFt * PX;
@@ -274,68 +295,78 @@
     if (type === 'round-table') {
       // A rim of fixed width and two cups that keep their size, from the Figma round table.
       const c = W / 2, r = c - 1;
-      return open + `<circle cx="${c}" cy="${c}" r="${r}" fill="#e3cca8" stroke="#86684e" stroke-width="1.5"/>` +
-        `<circle cx="${c}" cy="${c}" r="${r - 5}" fill="#fcf2de" stroke="#86684e"/>` +
-        `<circle cx="${c - 6}" cy="${c + 3}" r="5" fill="#efcfc4" stroke="#b0705e"/>` +
-        `<circle cx="${c + 10}" cy="${c - 5}" r="3.5" fill="#fcf2de" stroke="#86684e"/></svg>`;
+      return open + `<circle cx="${c}" cy="${c}" r="${r}" fill="#c9ccd1" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<circle cx="${c}" cy="${c}" r="${r - 5}" fill="#eceef1" stroke="#6b7079"/>` +
+        `<circle cx="${c - 6}" cy="${c + 3}" r="5" fill="#f0cab5" stroke="#b96e52"/>` +
+        `<circle cx="${c + 10}" cy="${c - 5}" r="3.5" fill="#eceef1" stroke="#6b7079"/></svg>`;
     }
     if (type === 'rect-table') {
       // A wood top with planks about every 5 in, the same look as the Figma coffee table.
       const n = Math.max(2, Math.round((H - 12) / 4.6));
       let planks = '';
       for (let k = 1; k < n; k++) planks += `M6 ${6 + k * (H - 12) / n}H${W - 6}`;
-      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e3cca8" stroke="#86684e" stroke-width="1.5"/>` +
-        `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="2" fill="#fcf2de" stroke="#86684e" stroke-width=".9"/>` +
-        `<path d="${planks}" stroke="#ac8869" stroke-width=".8" stroke-linecap="round"/></svg>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<path d="${planks}" stroke="#b28964" stroke-width=".8" stroke-linecap="round"/></svg>`;
     }
     if (type === 'bench') {
       // Wooden slats along the length, with a leg block at each end.
       const slats = [0.3, 0.5, 0.7].map(f => `M8 ${H * f}H${W - 8}`).join('');
-      const legs = [3, W - 9].map(x => `<rect x="${x}" y="4" width="6" height="${H - 8}" rx="1.5" fill="#c9a37a" stroke="#86684e" stroke-width=".8"/>`).join('');
-      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e3cca8" stroke="#86684e" stroke-width="1.5"/>` +
-        `<path d="${slats}" stroke="#ac8869" stroke-width="1.2" stroke-linecap="round"/>${legs}</svg>`;
+      const legs = [3, W - 9].map(x => `<rect x="${x}" y="4" width="6" height="${H - 8}" rx="1.5" fill="#cea475" stroke="#886649" stroke-width=".8"/>`).join('');
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<path d="${slats}" stroke="#b28964" stroke-width="1.2" stroke-linecap="round"/>${legs}</svg>`;
     }
     if (type === 'hedge') {
-      // Shrubs repeat along the length, about one per depth of hedge.
+      // Shrubs repeat along the length, about one per depth of hedge. The outline stays the same,
+      // and each shrub gets its own random leaf lines.
       const n = Math.max(1, Math.round(W / H)), cw = W / n;
       let shrubs = '';
       for (let i = 0; i < n; i++) {
-        shrubs += `<g transform="translate(${i * cw} 0) scale(${cw / 48} ${H / 48})" fill="${i % 2 ? '#f1f0e6' : '#e1ebdb'}">${SHRUB}</g>`;
+        shrubs += `<g transform="translate(${i * cw} 0) scale(${cw / 48} ${H / 48})" fill="${i % 2 ? '#cfe3d3' : '#b7d3bf'}">${SHRUB}${shrubLines(i)}</g>`;
       }
       const r = Math.min(9, H / 4);
-      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${r}" fill="#e1ebdb" stroke="#4f7049" stroke-width="1.4"/>${shrubs}</svg>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${r}" fill="#b7d3bf" stroke="#2d6b4f" stroke-width="1.4"/>${shrubs}</svg>`;
     }
-    if (type === 'deck') {
+    if (type === 'patio' && opts.surface === 'wood') {
       // Boards about 7.5 in wide, with staggered end joints every 8 ft, from the Figma timber deck.
-      const rows = Math.max(2, Math.round((H - 8) / 15)), rh = (H - 8) / rows, tones = ['#F2E5CC', '#DFC5A2', '#E8D1AE'];
-      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#BC986F" stroke="#896C52" stroke-width="1.5"/>`;
+      const rows = Math.max(2, Math.round((H - 8) / 15)), rh = (H - 8) / rows, tones = ['#F3DCB0', '#E8C99A', '#E8D1AE'];
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#C99A64" stroke="#8B6747" stroke-width="1.5"/>`;
       for (let r = 0; r < rows; r++) {
         const y = 4 + r * rh;
-        s += `<rect x="4" y="${y}" width="${W - 8}" height="${rh}" fill="${tones[r % 3]}" stroke="#896C52" stroke-width=".8"/>`;
-        for (let x = 4 + (2 + 2 * (r % 3)) * PX; x < W - 8; x += 8 * PX) s += `<path d="M${x} ${y + 0.5}V${y + rh - 0.5}" stroke="#896C52" stroke-width=".9"/>`;
-        s += `<path d="M12 ${y + rh * 0.55}H${Math.min(W - 12, 43)}" stroke="#BC986F" stroke-width=".7" stroke-linecap="round"/>`;
+        s += `<rect x="4" y="${y}" width="${W - 8}" height="${rh}" fill="${tones[r % 3]}" stroke="#8B6747" stroke-width=".8"/>`;
+        for (let x = 4 + (2 + 2 * (r % 3)) * PX; x < W - 8; x += 8 * PX) s += `<path d="M${x} ${y + 0.5}V${y + rh - 0.5}" stroke="#8B6747" stroke-width=".9"/>`;
+        s += `<path d="M12 ${y + rh * 0.55}H${Math.min(W - 12, 43)}" stroke="#C99A64" stroke-width=".7" stroke-linecap="round"/>`;
       }
       return open + s + '</svg>';
     }
     if (type === 'trellis') {
       let x = '';
       for (let a = 4; a + 6 <= W - 4; a += 6.3) x += `M${a.toFixed(1)} 2l6 ${H - 4}M${a.toFixed(1)} ${H - 2}l6 -${H - 4}`;
-      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="1" fill="#F2E5CC" stroke="#896C52"/>` +
-        `<path d="${x}" stroke="#BC986F" stroke-linecap="round"/>` +
-        `<rect x="1" y="1" width="4" height="${H - 2}" fill="#BC986F" stroke="#896C52" stroke-width=".85"/>` +
-        `<rect x="${W - 5}" y="1" width="4" height="${H - 2}" fill="#BC986F" stroke="#896C52" stroke-width=".85"/></svg>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="1" fill="#F3DCB0" stroke="#8B6747"/>` +
+        `<path d="${x}" stroke="#C99A64" stroke-linecap="round"/>` +
+        `<rect x="1" y="1" width="4" height="${H - 2}" fill="#C99A64" stroke="#8B6747" stroke-width=".85"/>` +
+        `<rect x="${W - 5}" y="1" width="4" height="${H - 2}" fill="#C99A64" stroke="#8B6747" stroke-width=".85"/></svg>`;
     }
     if (type === 'gate') {
       // Short fence stubs, two posts, and a dashed line for the swing of the gate.
-      return open + `<rect x="1" y="3" width="26" height="6" rx="1" fill="#DFC5A2" stroke="#896C52" stroke-width="1.2"/>` +
-        `<rect x="${W - 27}" y="3" width="26" height="6" rx="1" fill="#DFC5A2" stroke="#896C52" stroke-width="1.2"/>` +
-        `<rect x="24" y="1" width="6" height="10" rx="1" fill="#BC986F" stroke="#896C52"/>` +
-        `<rect x="${W - 30}" y="1" width="6" height="10" rx="1" fill="#BC986F" stroke="#896C52"/>` +
+      return open + `<rect x="1" y="3" width="26" height="6" rx="1" fill="#E8C99A" stroke="#8B6747" stroke-width="1.2"/>` +
+        `<rect x="${W - 27}" y="3" width="26" height="6" rx="1" fill="#E8C99A" stroke="#8B6747" stroke-width="1.2"/>` +
+        `<rect x="24" y="1" width="6" height="10" rx="1" fill="#C99A64" stroke="#8B6747"/>` +
+        `<rect x="${W - 30}" y="1" width="6" height="10" rx="1" fill="#C99A64" stroke="#8B6747"/>` +
         `<path d="M33 6H${W - 33}" stroke="#A3927E" stroke-width=".9" stroke-dasharray="3 3" stroke-linecap="round"/></svg>`;
     }
+    if (type === 'patio' && opts.surface === 'concrete') {
+      // A control joint about every 5 ft, both ways.
+      let j = '';
+      for (let x = 5 * PX; x < W - 2; x += 5 * PX) j += `M${x} 2V${H - 2}`;
+      for (let y = 5 * PX; y < H - 2; y += 5 * PX) j += `M2 ${y}H${W - 2}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e4e1da" stroke="#a39d8e" stroke-width="2"/>` +
+        `<path d="${j}" stroke="#c2bdb2" stroke-width="1"/></svg>`;
+    }
     if (type === 'patio') {
+      const [fill, edge] = opts.surface === 'gravel' ? ['url(#gravel)', '#a8977a'] : ['url(#pv)', '#a88d68'];
       return open + `<defs>${PATTERNS}</defs>` +
-        `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="url(#pv)" stroke="#a88d68" stroke-width="2"/></svg>`;
+        `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="${fill}" stroke="${edge}" stroke-width="2"/></svg>`;
     }
     if (type === 'greenhouse') {
       // One bay per 2.5 ft, matching the Figma greenhouse pieces.
@@ -406,7 +437,7 @@
       const post = 10, seams = `M${i / 2} ${i}V${H - i}M${W - i / 2} ${i}V${H - i}M${i} ${i / 2}H${W - i}M${i} ${H - i / 2}H${W - i}`;
       frame =
         `<rect x="4" y="5" width="${W - 4}" height="${H - 5}" rx="3" fill="#5a4535" opacity=".22"/>` +
-        `<rect x="1" y="1" width="${W - 4}" height="${H - 4}" rx="2" fill="#c9a37a" stroke="#7d5c41" stroke-width="1.5"/>` +
+        `<rect x="1" y="1" width="${W - 4}" height="${H - 4}" rx="2" fill="#d4a670" stroke="#7d5c41" stroke-width="1.5"/>` +
         `<path d="${seams}" stroke="#a8825c" stroke-width=".8"/>` +
         [[1, 1], [W - 3 - post, 1], [1, H - 3 - post], [W - 3 - post, H - 3 - post]]
           .map(([x, y]) => `<rect x="${x}" y="${y}" width="${post}" height="${post}" rx="1.5" fill="#8b6a48" stroke="#5f4532" stroke-width=".8"/>`).join('');
@@ -421,7 +452,8 @@
 
   // A planter: a stone rim around soil and plants.
   function planterSvg(shape, fill, wFt, hFt) {
-    const art = fillArt(fill), W = wFt * PX, H = hFt * PX, i = Math.max(4, Math.min(W, H) * 0.09);
+    // The rim keeps one width at every size, like a real pot.
+    const art = fillArt(fill), W = wFt * PX, H = hFt * PX, i = 5.5;
     const round = shape !== 'square';
     const outline = (o, extra) => round
       ? `<ellipse cx="${W / 2}" cy="${H / 2}" rx="${W / 2 - o}" ry="${H / 2 - o}" ${extra}/>`
@@ -429,8 +461,8 @@
     return `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
       `<defs><pattern id="t" x="${W / 2 - 24}" y="${H / 2 - 24}" width="48" height="48" patternUnits="userSpaceOnUse">${art.tile}</pattern>` +
       `<clipPath id="c">${outline(i, '')}</clipPath></defs>` +
-      outline(1, 'fill="#e3cca8" stroke="#9a775d" stroke-width="1.5"') +
-      outline(i, `fill="${art.soil}" stroke="#9a775d" stroke-width=".8"`) +
+      outline(1, 'fill="#ebcb98" stroke="#a57850" stroke-width="1.5"') +
+      outline(i, `fill="${art.soil}" stroke="#a57850" stroke-width=".8"`) +
       `<rect width="${W}" height="${H}" fill="url(#t)" clip-path="url(#c)"/></svg>`;
   }
 
@@ -455,7 +487,7 @@
     'compact-car': { type: 'car', style: 'compact' }, suv: { type: 'car', style: 'suv' },
     bicycle: { type: 'bike', style: 'bicycle' }, 'cargo-bicycle': { type: 'bike', style: 'cargo' },
     scooter: { type: 'bike', style: 'scooter' }, motorbike: { type: 'bike', style: 'motorbike' },
-    'greenhouse-bay': { type: 'greenhouse' }, '3-bay-greenhouse': { type: 'greenhouse' },
+    deck: { type: 'patio', surface: 'wood' }, 'greenhouse-bay': { type: 'greenhouse' }, '3-bay-greenhouse': { type: 'greenhouse' },
   };
   function migrate(it) {
     if (!it || typeof it !== 'object') return it;
@@ -474,6 +506,7 @@
     if (def && def.fills && !fillsOf(def).includes(it.fill)) it.fill = it.type === 'curved-bed' ? 'greenery' : fillsOf(def)[0];
     if (def && def.shapes && !def.shapes[it.shape]) it.shape = Object.keys(def.shapes)[0];
     if (def && def.roofs && !def.roofs[it.roof]) it.roof = Object.keys(def.roofs)[0];
+    if (def && def.surfaces && !def.surfaces[it.surface]) it.surface = Object.keys(def.surfaces)[0];
     const size = def && !def.resize && styleSize(def, it.style);
     if (size) [it.w, it.h] = size;
     return it;
@@ -765,8 +798,8 @@
   const $ = sel => document.querySelector(sel);
   // Board colors for each color mode. Exports and prints always use the light colors.
   const BOARD_COLORS = {
-    light: { ground: '#fafaf8', minor: '#e6e8e3', major: '#c3c9bf', ruler: '#5f6660', border: '#8c958a', compass: '#ffffff', needle: '#233b32', label: '#1f2421' },
-    dark: { ground: '#1a1f1c', minor: '#252b27', major: '#39423c', ruler: '#9ea8a1', border: '#4d5750', compass: '#232925', needle: '#e6ebe7', label: '#e6ebe7' },
+    light: { ground: '#ffffff', minor: '#efefef', major: '#dedede', ruler: '#5f6660', border: '#8c958a', compass: '#ffffff', needle: '#233b32', label: '#1f2421' },
+    dark: { ground: '#181c1a', minor: '#1f2421', major: '#2c332f', ruler: '#9ea8a1', border: '#4d5750', compass: '#232925', needle: '#e6ebe7', label: '#e6ebe7' },
   };
   let boardMode = null; // Set to 'light' while an export or print draws the board.
   const bc = () => BOARD_COLORS[boardMode || (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')];
@@ -786,7 +819,7 @@
     bbq: 'bbq barbecue', sunlounger: 'sunlounger sun lounger', bin: 'wheelie bin compost',
     jacuzzi: 'jacuzzi spa', bed: 'bed raised', 'water-feature': 'water feature fountain',
     'lounging-blanket': 'lounging blanket', 'sunbathing-towel': 'sunbathing towel',
-    'reclining-in-hammock': 'hammock reclining relaxing', lawn: 'grass turf yard', deck: 'timber wood decking',
+    'reclining-in-hammock': 'hammock reclining relaxing', lawn: 'grass turf yard', patio: 'deck timber wood decking pavers concrete gravel',
     gate: 'gate opening', 'fire-pit': 'fire firepit campfire', 'ac-unit': 'air conditioner condenser hvac',
     'chicken-coop': 'chickens hens', dog: 'pet puppy', cat: 'pet kitten', 'dog-house': 'kennel dog', 'bird-bath': 'birds birdbath',
     'rain-barrel': 'water butt rainwater', 'hose-reel': 'hose water',
@@ -854,6 +887,12 @@
       const t = el('text', { x: M.l - 6, y: M.t + y * PX + 4, 'text-anchor': 'end' }, rulers);
       t.textContent = `${y}′`;
     }
+    // A scale bar under the board, the way a drawing shows it: 10 ft in two 5 ft parts.
+    const sy = M.t + H + 14, sb = el('g', { 'pointer-events': 'none' }, board);
+    el('rect', { x: M.l, y: sy, width: 10 * PX, height: 5, fill: 'none', stroke: bc().ruler, 'stroke-width': 1 }, sb);
+    el('rect', { x: M.l, y: sy, width: 5 * PX, height: 5, fill: bc().ruler }, sb);
+    const st = el('text', { x: M.l + 10 * PX + 8, y: sy + 6, 'font-family': 'Inter, sans-serif', 'font-size': 11, fill: bc().ruler }, sb);
+    st.textContent = '10 ft  ·  prints at ¼″ = 1′';
 
     const plotEl = el('g', { id: 'plot', transform: `translate(${M.l} ${M.t})` }, board);
     el('rect', { width: W, height: H, fill: bc().ground }, plotEl);
@@ -865,9 +904,9 @@
       t.textContent = 'Drag pieces here to start your plan';
       // A small sprout grows above the empty-board hint.
       const sprout = el('g', { transform: `translate(${W / 2} ${H / 2 - 30}) scale(1.8)`, class: 'empty-sprout', 'aria-hidden': 'true' }, plotEl);
-      sprout.innerHTML = '<g class="grow"><path d="M0 0V-22" stroke="#4f7049" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
-        '<path d="M0 -12C-4 -20 -13 -21 -17 -17C-13 -12 -5 -11 0 -12Z" fill="#86a47c" stroke="#4f7049" stroke-width="1.2"/>' +
-        '<path d="M0 -18C4 -27 13 -28 17 -24C13 -18 5 -17 0 -18Z" fill="#86a47c" stroke="#4f7049" stroke-width="1.2"/></g>';
+      sprout.innerHTML = '<g class="grow"><path d="M0 0V-22" stroke="#2e6b3a" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
+        '<path d="M0 -12C-4 -20 -13 -21 -17 -17C-13 -12 -5 -11 0 -12Z" fill="#84ad45" stroke="#2e6b3a" stroke-width="1.2"/>' +
+        '<path d="M0 -18C4 -27 13 -28 17 -24C13 -18 5 -17 0 -18Z" fill="#84ad45" stroke="#2e6b3a" stroke-width="1.2"/></g>';
     }
 
     // Pieces are cropped at the board edge, so a tree or building can hang over it.
@@ -894,8 +933,7 @@
 
   function pieceEl(it) {
     const def = DEFS[it.type];
-    const sways = it.type === 'tree' || it.type === 'bush';
-    const g = el('g', { class: 'piece' + (def.bigTree ? ' big-tree' : '') + (isShape(it) ? ' shape' : '') + (sways ? ' sways' : ''), 'data-uid': it.uid });
+    const g = el('g', { class: 'piece' + (def.bigTree ? ' big-tree' : '') + (isShape(it) ? ' shape' : ''), 'data-uid': it.uid });
     if (isShape(it)) {
       g.innerHTML = shapeInner(it.type, it.pts, it.width, it.surface, it.fill);
     } else {
@@ -1027,6 +1065,11 @@
         (def.resize === 'both' ? `<label class="field">Length (ft)<input id="in-h" type="number" min="1" max="200" step="0.5" value="${it.h}"></label>` : '') +
         '</div>';
     }
+    if (def.surfaces) {
+      body = '<label class="field">Surface<select id="in-surface">' +
+        Object.entries(def.surfaces).map(([k, v]) => `<option value="${k}"${k === it.surface ? ' selected' : ''}>${v}</option>`).join('') +
+        '</select></label>' + body;
+    }
     if (def.roofs) {
       body = '<label class="field">Roof<select id="in-roof">' +
         Object.entries(def.roofs).map(([k, v]) => `<option value="${k}"${k === it.roof ? ' selected' : ''}>${v}</option>`).join('') +
@@ -1059,7 +1102,7 @@
       `<label class="field">Label<input id="in-label" type="text" maxlength="40" placeholder="${it.type === 'building' ? 'For example: Garage' : 'For example: Tomatoes'}"></label>` +
       '<div class="actions">' +
       '<button id="act-rotate">Rotate 45° <kbd>R</kbd></button><button id="act-dup">Duplicate <kbd>⌘D</kbd></button></div>' +
-      '<div class="layer-row"><span>Layer</span><button id="act-front" class="quiet">Forward</button><button id="act-back" class="quiet">Back</button></div>' +
+      '<div class="layer-row" role="group" aria-labelledby="arrange-label"><span id="arrange-label">Arrange</span><div><button id="act-front">Bring forward</button><button id="act-back">Send backward</button></div></div>' +
       '<button id="act-delete" class="danger block">Delete</button>' +
       '<p class="tip">Arrow keys move 6 in. Shift + arrow moves 5 ft.</p>' + tip;
     $('#in-label').value = it.label || '';
@@ -1205,6 +1248,7 @@
       if (def.fills) it.fill = fillsOf(def)[0];
       if (def.shapes) it.shape = Object.keys(def.shapes)[0];
       if (def.roofs) it.roof = Object.keys(def.roofs)[0];
+      if (def.surfaces) it.surface = Object.keys(def.surfaces)[0];
       if (def.raisable) it.raised = false;
     }
     place(it, cx, cy);
@@ -1556,7 +1600,7 @@
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `garden-plan-${state.active.toLowerCase()}.png`;
+      a.download = `gardenometry-plan-${state.active.toLowerCase()}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
@@ -1618,6 +1662,7 @@
         if (def.fills) base.fill = fillFor(def, i.fill);
         if (def.shapes) base.shape = def.shapes[i.shape] ? i.shape : Object.keys(def.shapes)[0];
         if (def.roofs) base.roof = def.roofs[i.roof] ? i.roof : Object.keys(def.roofs)[0];
+        if (def.surfaces) base.surface = def.surfaces[i.surface] ? i.surface : Object.keys(def.surfaces)[0];
         if (resizeMode(base) === 'uniform') base.h = base.w;
         const size = !def.resize && styleSize(def, base.style);
         if (size) [base.w, base.h] = size;
