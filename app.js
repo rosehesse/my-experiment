@@ -1,4 +1,4 @@
-/* Gardenometry: a to-scale yard layout tool. 1 ft = 24 board units. */
+/* Good Measure: a to-scale yard layout tool. 1 ft = 24 board units. */
 (() => {
   'use strict';
 
@@ -1600,7 +1600,7 @@
     canvas.toBlob(blob => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `gardenometry-plan-${state.active.toLowerCase()}.png`;
+      a.download = `good-measure-plan-${state.active.toLowerCase()}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });

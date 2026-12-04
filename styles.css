@@ -93,6 +93,7 @@ input:focus, select:focus { border-color: var(--coral); outline: none; }
 .appbar h1 { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 0; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand img { display: block; }
+.tagline { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
 
 /* Toolbar: plans, history, output */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0; padding: 4px 20px 0; background: var(--panel); border-bottom: 1px solid var(--border); }
