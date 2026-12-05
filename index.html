@@ -16,7 +16,7 @@
       document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=152">
+  <link rel="stylesheet" href="styles.css?v=156">
 </head>
 <body>
   <header class="appbar">
@@ -91,7 +91,6 @@
           <div class="floors" id="floors" role="group" aria-label="Floors"></div>
           <div class="menu-list floor-pop" id="floor-pop" role="menu" hidden>
             <button id="floor-rename" role="menuitem">Rename</button>
-            <button id="floor-walls" role="menuitem" title="Walls, windows, and stairs. The new floor goes on top.">Copy structural elements to new floor</button>
             <hr>
             <button id="floor-clear" role="menuitem">Clear this floor</button>
             <button id="floor-delete" role="menuitem" class="danger-item">Delete this floor</button>
@@ -100,6 +99,8 @@
             <summary id="floor-add-btn" title="Add a floor">+</summary>
             <div class="menu-list">
               <button id="floor-top">Add a floor on top</button>
+              <button id="floor-walls">Copy structural elements to new floor</button>
+              <hr>
               <button id="floor-below">Add a basement</button>
             </div>
           </details>
@@ -151,9 +152,9 @@
     <p class="credit">Grown by <a href="https://rosehesse.com" target="_blank" rel="noopener">Rose</a> <span class="sprout" aria-hidden="true">🌱</span></p>
   </footer>
 
-  <script src="bed-art.js?v=152"></script>
-  <script src="sun.js?v=152"></script>
-  <script src="zip-lat.js?v=152"></script>
-  <script src="app.js?v=152"></script>
+  <script src="bed-art.js?v=156"></script>
+  <script src="sun.js?v=156"></script>
+  <script src="zip-lat.js?v=156"></script>
+  <script src="app.js?v=156"></script>
 </body>
 </html>

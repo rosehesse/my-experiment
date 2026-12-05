@@ -1849,7 +1849,9 @@
       body = `<p class="muted">Length: ${fmt(Math.round(L * 4) / 4)}</p>` +
         '<label class="field">Thickness<select id="in-thick">' +
         [[1 / 3, '4″ (inside wall)'], [0.5, '6″'], [2 / 3, '8″ (outside wall)']].map(([v, n]) => `<option value="${v}"${Math.abs(v - it.width) < 0.01 ? ' selected' : ''}>${n}</option>`).join('') +
-        '</select></label>';
+        '</select></label>' +
+        (it.type === 'wall' ? `<label class="check"><input id="in-square" type="checkbox"${it.free ? '' : ' checked'}> Square corners</label>` +
+          '<p class="tip">Drag a corner, and the walls next to it follow. Turn this off for angled walls.</p>' : '');
     } else if (it.type === 'curved-path') {
       const L = curveLength(it.pts, false);
       body = `<p class="muted">Length: ${Math.round(L)} ft<br>Area: ${Math.round(L * it.width)} sq ft</p>` +
@@ -1959,6 +1961,7 @@
       place(i, i.cx - Math.sin(t) * d, i.cy + Math.cos(t) * d);
     }));
     $('#in-raised')?.addEventListener('change', e => edit(i => { i.raised = e.target.checked; }));
+    $('#in-square')?.addEventListener('change', e => edit(i => { if (e.target.checked) delete i.free; else i.free = true; }));
     $('#in-style')?.addEventListener('change', e => edit(i => {
       i.style = e.target.value;
       const size = !DEFS[i.type].resize && styleSize(DEFS[i.type], i.style, i.shallow);
@@ -2122,7 +2125,7 @@
   }
   // On a path, a point that is near the line of a neighbor snaps onto it, so that runs are straight and corners square.
   function alignPt(it, i, p) {
-    if (it.type !== 'curved-path' && !WALLS.has(it.type)) return p;
+    if ((it.type !== 'curved-path' && !WALLS.has(it.type)) || squareRoom(it)) return p;
     const q = [...p];
     for (const n of [it.pts[i - 1], it.pts[i + 1]]) {
       if (!n) continue;
@@ -2130,6 +2133,24 @@
       if (Math.abs(q[1] - n[1]) < 0.75) q[1] = n[1];
     }
     return q;
+  }
+  // A room with square corners: when a corner moves, each wall next to it keeps its direction,
+  // so the neighbor corner follows. A room whose last point closes on its first is one ring.
+  const squareRoom = it => it.type === 'wall' && !it.free;
+  function movePt(it, i, p) {
+    const pts = it.pts, n = pts.length, keep = pts[i].slice(2);
+    if (!squareRoom(it) || n < 3) { pts[i] = [...p, ...keep]; return; }
+    const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+    const ring = n > 3 && same(pts[0], pts[n - 1]);
+    const twin = k => (ring && k === 0 ? n - 1 : ring && k === n - 1 ? 0 : -1);
+    const put = (k, q) => { pts[k] = q; const t = twin(k); if (t >= 0) pts[t] = [...q]; };
+    const old = pts[i];
+    const near = [i - 1, i + 1].map(k => (ring && k < 0 ? n - 2 : ring && k > n - 1 ? 1 : k)).filter(k => k >= 0 && k < n && k !== i && k !== twin(i));
+    for (const k of near) {
+      const q = pts[k], flat = Math.abs(q[1] - old[1]) <= Math.abs(q[0] - old[0]);
+      put(k, flat ? [q[0], p[1], ...q.slice(2)] : [p[0], q[1], ...q.slice(2)]);
+    }
+    put(i, [...p, ...keep]);
   }
   // Insert a point where the user clicked on the edge of a selected curved shape.
   function tryInsertPoint(it, f) {
@@ -2227,7 +2248,7 @@
       updatePiece(it);
     } else if (drag.mode === 'point') {
       const np = alignPt(it, drag.i, clampPt(f.x, f.y)), old = it.pts[drag.i];
-      if (np[0] !== old[0] || np[1] !== old[1]) { it.pts[drag.i] = [...np, ...old.slice(2)]; drag.moved = true; updatePiece(it); }
+      if (np[0] !== old[0] || np[1] !== old[1]) { movePt(it, drag.i, np); drag.moved = true; updatePiece(it); }
     }
   });
 
@@ -2330,7 +2351,7 @@
       if (it.locked) return;
       const [mx, my] = moves[e.key];
       edit(i => {
-        if (isShape(i) && selectedPt !== null) i.pts[selectedPt] = [...clampPt(i.pts[selectedPt][0] + mx, i.pts[selectedPt][1] + my), ...i.pts[selectedPt].slice(2)];
+        if (isShape(i) && selectedPt !== null) movePt(i, selectedPt, clampPt(i.pts[selectedPt][0] + mx, i.pts[selectedPt][1] + my));
         else { const [cx, cy] = center(i); place(i, cx + mx, cy + my); }
       });
     }
@@ -2459,6 +2480,8 @@
     const add = $('#floor-add-btn');
     add.textContent = solo ? '+ Add a floor' : '+';
     if (solo) add.removeAttribute('aria-label'); else add.setAttribute('aria-label', 'Add a floor');
+    $('#floor-walls').hidden = !floorOf(p).items.some(i => STACKS.has(i.type)); // Nothing structural to copy.
+    $('#floor-walls').title = `Walls, windows, and stairs of “${floorOf(p).name}”. The new floor goes on top.`;
     $('#floor-below').textContent = p.floors.some(f => f.name === 'Basement') ? 'Add a floor at the bottom' : 'Add a basement';
     ghost.hidden = solo;
     // The button names what a click does. It is off when there is nothing below to show.
@@ -2472,7 +2495,7 @@
   // Eye icons for the show and hide button of the floor below.
   const EYE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>';
   const EYE_OFF = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/><path d="M3 3l14 14"/></svg>';
-  // The open floor's menu sits under its pill.
+  // The open floor's menu sits under its pill. The + menu holds every way to add a floor.
   function openFloorMenu() {
     const pill = $(`.floor-pill[data-floor="${plan().floor}"]`), pop = $('#floor-pop');
     if (!pill) return;
@@ -2635,7 +2658,7 @@
   $('#floor-top').onclick = () => addFloor(false);
   $('#floor-below').onclick = () => addFloor(true);
   $('#floor-rename').onclick = () => { closeFloorMenu(false); renameFloor(); };
-  $('#floor-walls').onclick = () => { closeFloorMenu(false); floorFromWalls(); };
+  $('#floor-walls').onclick = floorFromWalls;
   $('#floor-clear').onclick = () => { closeFloorMenu(true); clearFloor(); };
   $('#floor-delete').onclick = () => { closeFloorMenu(false); deleteFloor(); };
   $('#floor-pop').addEventListener('keydown', e => {
@@ -2802,6 +2825,7 @@
         if (pts.length < (CLOSED.has(i.type) ? 3 : 2)) continue;
         Object.assign(base, { pts });
         if (WALLS.has(i.type)) base.width = num(i.width, 0.25, 2, 0.5);
+        if (i.type === 'wall' && i.free === true) base.free = true;
         if (i.type === 'curved-path') Object.assign(base, { width: num(i.width, 1, 20, 3), surface: SURFACES[i.surface] ? i.surface : 'gravel' });
         if (def.fills) base.fill = FILLS[i.fill] ? i.fill : 'flowers';
       } else {
