@@ -44,7 +44,8 @@
   function sized(id, name, layer, list) {
     const styles = {};
     for (const [k, n, w, h] of list) styles[k] = [n, null, w / 12, h / 12];
-    return { id, name, w: list[0][2] / 12, h: list[0][3] / 12, layer, kind: 'custom', styles, styleLabel: 'Size' };
+    // Number keys such as '48' sort first in an object, so the default size is kept apart.
+    return { id, name, w: list[0][2] / 12, h: list[0][3] / 12, layer, kind: 'custom', styles, styleLabel: 'Size', firstStyle: list[0][0] };
   }
 
   // Piece catalog. Footprints come from the Figma component library (w, h in feet).
@@ -158,14 +159,19 @@
         sized('sofa', 'Sofa', 1, [['sofa', '3 seats, 84″', 84, 36], ['loveseat', 'Loveseat, 70″', 70, 36], ['large', '3 seats, 94″', 94, 36],
           ['corner', 'Sectional with chaise, 105″', 105, 70], ['single', 'Single seat, 35″', 35, 36]]),
         { id: 'lounge-chair', name: 'Armchair', w: 34 / 12, h: 34 / 12, kind: 'custom' },
+        { id: 'chaise', name: 'Chaise lounge', w: 66 / 12, h: 30 / 12, resize: 'both', kind: 'custom' },
         { id: 'ottoman', name: 'Ottoman', w: 2, h: 2, resize: 'both', kind: 'custom' },
-        { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
         { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
         { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
         sized('fireplace', 'Fireplace', 1, [['48', '48″ wide', 48, 24], ['36', '36″ wide', 36, 24]]),
         { id: 'tv-console', name: 'TV console', w: 5, h: 1.5, resize: 'both', kind: 'custom' },
+        // A TV on the wall. The size is the screen diagonal. The width is the real width of the set.
+        sized('tv', 'TV', 3, [['55', '55″ screen, 48″ wide', 48, 4], ['43', '43″ screen, 38″ wide', 38, 4], ['65', '65″ screen, 57″ wide', 57, 4],
+          ['75', '75″ screen, 66″ wide', 66, 4], ['85', '85″ screen, 75″ wide', 75, 4]]),
         { id: 'bookshelf', name: 'Bookshelf', w: 3, h: 1, resize: 'both', kind: 'custom' },
         { id: 'shelves', name: 'Shelves', w: 3, h: 10 / 12, resize: 'both', kind: 'custom' },
+        sized('piano', 'Piano', 1, [['grand', 'Grand, 58″ × 60″', 58, 76], ['baby', 'Baby grand, 56″ × 54″', 56, 70], ['upright', 'Upright, 58″ × 24″', 58, 40]]),
         { id: 'house-plant', name: 'Plant', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
       ],
     },
@@ -173,7 +179,8 @@
       index: '', name: 'Dining',
       pieces: [
         sized('dining-set', 'Dining set', 1, [['six-seat', '6 seats, 72″ table', 72, 64], ['four-seat', '4 seats, 48″ table', 48, 64],
-          ['eight-seat', '8 seats, 96″ table', 120, 64], ['round-four', '4 seats, 36″ round', 64, 64], ['round-six', '6 seats, 48″ round', 76, 76]]),
+          ['eight-seat', '8 seats, 96″ table', 120, 64], ['round-four', '4 seats, 36″ round', 64, 64], ['round-six', '6 seats, 48″ round', 76, 76],
+          ['oval-six', '6 seats, 72″ oval', 72, 64], ['oval-eight', '8 seats, 96″ oval', 120, 64], ['bistro', '2 seats, 32″ square', 56, 32]]),
         { id: 'bench', name: 'Bench', w: 4, h: 1.5, resize: 'length', kind: 'custom' },
       ],
     },
@@ -211,6 +218,31 @@
         { ...sized('fridge', 'Fridge', 1, [['30', '30″', 30, 30], ['33', '33″', 33, 30], ['36', '36″ French door', 36, 30]]), shallow: 25 },
         sized('dishwasher', 'Dishwasher', 2, [['24', '24″', 24, 24], ['18', '18″ compact', 18, 24]]),
       ],
+    },
+    {
+      index: '', name: 'Fitness',
+      pieces: [
+        { id: 'treadmill', name: 'Treadmill', w: 3, h: 80 / 12, kind: 'custom' },
+        { id: 'exercise-bike', name: 'Exercise bike', w: 22 / 12, h: 50 / 12, kind: 'custom' },
+        { id: 'yoga-mat', name: 'Yoga mat', w: 2, h: 68 / 12, resize: 'both', layer: 0, kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Pets',
+      pieces: [
+        sized('dog-bed', 'Dog bed', 1, [['medium', 'Medium, 36″ × 28″', 36, 28], ['small', 'Small, 24″ × 18″', 24, 18], ['large', 'Large, 44″ × 32″', 44, 32]]),
+        { id: 'cat-bed', name: 'Cat bed', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
+        { id: 'litter-box', name: 'Litter box', w: 20 / 12, h: 16 / 12, kind: 'custom' },
+        { id: 'dog', name: 'Dog', w: 3, h: 1.5, layer: 4, kind: 'image' }, { id: 'cat', name: 'Cat', w: 2, h: 1, layer: 4, kind: 'image' },
+      ],
+    },
+    {
+      index: '', name: 'People',
+      pieces: [
+        ['standing-adult', 'Standing', 2, 1.75], ['walking-adult', 'Walking', 2, 3.25], ['seated-upright', 'Sitting', 2, 2.75],
+        ['sitting-cross-legged', 'Cross-legged', 2.75, 2.75], ['sunbathing', 'Lying down', 6, 2.75], ['reclining-in-hammock', 'Stretching out', 5.5, 2.5],
+        ['walking-child', 'Child', 1.5, 2.5],
+      ].map(([id, name, w, h]) => ({ id, name, w, h, layer: 4, kind: 'image' })),
     },
   ];
   const CATALOG = SPACE === 'home' ? HOME_CATEGORIES : CATEGORIES;
@@ -747,6 +779,19 @@
         `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="4" fill="none" stroke="#8fb7a8" stroke-width=".9" stroke-dasharray="2.5 2"/>` +
         `<path d="${ribs}" stroke="#bcdccf" stroke-width="1.4" stroke-linecap="round"/></svg>`;
     }
+    if (type === 'rect-table' && SPACE === 'home' && (opts.shape === 'round' || opts.shape === 'oval')) {
+      // A round or oval wood top with a soft grain ring, a tray with a vase, and a small stack of books.
+      const cx = W / 2, cy = H / 2, oval = opts.shape === 'oval';
+      const tx = oval ? W * 0.66 : cx + W * 0.12, ty = oval ? cy : cy - H * 0.08, bx = oval ? W * 0.3 : cx - W * 0.16, by = oval ? cy : cy + H * 0.14;
+      return open + `<ellipse cx="${cx}" cy="${cy}" rx="${cx - 1}" ry="${cy - 1}" fill="#d9b48a" stroke="#7d5a3c" stroke-width="1.5"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${cx - 4}" ry="${cy - 4}" fill="none" stroke="#b88d62" stroke-width=".9"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${(cx - 4) * 0.62}" ry="${(cy - 4) * 0.62}" fill="none" stroke="#c49a6c" stroke-width=".8"/>` +
+        `<rect x="${bx - 10}" y="${by - 8}" width="20" height="15" rx="1.5" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".9" transform="rotate(-8 ${bx} ${by})"/>` +
+        `<rect x="${bx - 9}" y="${by - 6}" width="18" height="13" rx="1.5" fill="#f2b8a2" stroke="#b96e52" stroke-width=".9" transform="rotate(6 ${bx} ${by})"/>` +
+        `<circle cx="${tx}" cy="${ty}" r="10" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<circle cx="${tx - 2}" cy="${ty}" r="4.5" fill="#ffffff" stroke="#6b7079" stroke-width=".8"/>` +
+        `<circle cx="${tx + 4}" cy="${ty - 3}" r="2.5" fill="#f4d27a" stroke="#b98a2e" stroke-width=".7"/></svg>`;
+    }
     if (type === 'rect-table' && SPACE === 'home') {
       // A coffee table with a solid wood top, a soft grain, a stack of books, and a small vase on a tray.
       const r = Math.min(10, Math.min(W, H) * 0.18);
@@ -801,6 +846,11 @@
         `<path d="M${cx - 10} ${sh - 5}L${cx + 8} ${sh - 10}M${cx - 8} ${sh - 10}L${cx + 10} ${sh - 5}" stroke="#a8765a" stroke-width="3.2" stroke-linecap="round"/>` +
         `<path d="M${cx} ${sh - 7}C${cx - 6} ${sh - 11} ${cx - 3} ${sh - 15} ${cx} ${sh - 19}C${cx + 1} ${sh - 15} ${cx + 6} ${sh - 12} ${cx} ${sh - 7}Z" fill="#f2b8a2" stroke="#e8664a" stroke-width=".9"/>` +
         `<path d="M${cx} ${sh - 8}C${cx - 2.5} ${sh - 10} ${cx - 1} ${sh - 12} ${cx} ${sh - 14}C${cx + 1} ${sh - 12} ${cx + 2.5} ${sh - 10} ${cx} ${sh - 8}Z" fill="#f4d27a"/></svg>`;
+    }
+    if (type === 'tv') {
+      // A thin dark screen with a soft glare line along its face. The face is the bottom edge.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#3b3f45" stroke="#1f2226" stroke-width="1.2"/>` +
+        `<path d="M4 ${H - 2.5}H${W - 4}" stroke="#8a929b" stroke-width="1" stroke-linecap="round"/></svg>`;
     }
     if (type === 'tv-console') {
       // A wood top with a thin TV along the back, a plant at one end, and a small box at the other.
@@ -944,8 +994,17 @@
           `<circle cx="${c}" cy="${c}" r="${r - 5}" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
         return open + chairs + table + plates + flowerArt(c, c) + '</svg>';
       }
-      const ends = st === 'eight-seat' ? CHAIR_OUT : 0, x0 = ends + 1, x1 = W - ends - 1, y0 = CHAIR_OUT, y1 = H - CHAIR_OUT;
-      const per = st === 'four-seat' ? 2 : 3, span = x1 - x0;
+      if (st === 'bistro') {
+        // A small square table with a chair at each side.
+        const x0 = CHAIR_OUT, x1 = W - CHAIR_OUT;
+        chairs = chairArt(CHAIR_D / 2, H / 2, 180) + chairArt(W - CHAIR_D / 2, H / 2, 0);
+        table = `<rect x="${x0}" y="1" width="${x1 - x0}" height="${H - 2}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+          `<rect x="${x0 + 5}" y="6" width="${x1 - x0 - 10}" height="${H - 12}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+        return open + chairs + table + plateArt(x0 + 11, H / 2) + plateArt(x1 - 11, H / 2) + '</svg>';
+      }
+      const oval = st.startsWith('oval');
+      const ends = st === 'eight-seat' || st === 'oval-eight' ? CHAIR_OUT : 0, x0 = ends + 1, x1 = W - ends - 1, y0 = CHAIR_OUT, y1 = H - CHAIR_OUT;
+      const per = st === 'four-seat' ? 2 : 3, span = x1 - x0, rx = oval ? (y1 - y0) / 2 : 4;
       for (let k = 0; k < per; k++) {
         const x = x0 + span * (k + 0.5) / per;
         chairs += chairArt(x, y0 - CHAIR_OUT + CHAIR_D / 2, 270) + chairArt(x, y1 + CHAIR_OUT - CHAIR_D / 2, 90);
@@ -955,8 +1014,8 @@
         chairs += chairArt(CHAIR_D / 2, H / 2, 180) + chairArt(W - CHAIR_D / 2, H / 2, 0);
         plates += plateArt(x0 + 11, H / 2) + plateArt(x1 - 11, H / 2);
       }
-      table = `<rect x="${x0}" y="${y0}" width="${span}" height="${y1 - y0}" rx="4" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
-        `<rect x="${x0 + 5}" y="${y0 + 5}" width="${span - 10}" height="${y1 - y0 - 10}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+      table = `<rect x="${x0}" y="${y0}" width="${span}" height="${y1 - y0}" rx="${rx}" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="${x0 + 5}" y="${y0 + 5}" width="${span - 10}" height="${y1 - y0 - 10}" rx="${oval ? rx - 5 : 2}" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
       return open + chairs + table + plates + flowerArt(W / 2, H / 2) + '</svg>';
     }
     if (type === 'sink') {
@@ -1003,6 +1062,105 @@
       return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e3e7ea" fill-opacity=".85" stroke="#6b7079" stroke-width="1.2" stroke-dasharray="4 3"/>` +
         `<path d="M8 ${H - 5}H${W - 8}" stroke="#6b7079" stroke-width="1.8" stroke-linecap="round"/>` +
         `<path d="M8 8l${W - 16} ${H - 20}M${W - 8} 8l-${W - 16} ${H - 20}" stroke="#b5bcc2" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'piano') {
+      // The keys face the bench at the front. A grand piano has a curved body, an upright piano is a cabinet at the wall.
+      const up = opts.style === 'upright', bh = 28, body = H - bh - 4, kb = body - 12; // The bench sits 2 in from the keys.
+      let s;
+      if (up) {
+        s = `<rect x="1" y="1" width="${W - 2}" height="${kb}" rx="3" fill="#6a4b3a" stroke="#2e211b" stroke-width="1.5"/>` +
+          `<path d="M5 ${kb * 0.35}H${W - 5}" stroke="#8a6650" stroke-width="1.2"/>`;
+      } else {
+        s = `<path d="M1 ${body}V${body * 0.22}C1 4 ${W * 0.18} 1 ${W * 0.36} 1C${W * 0.52} 1 ${W * 0.58} ${body * 0.18} ${W * 0.64} ${body * 0.38}` +
+          `C${W * 0.7} ${body * 0.56} ${W - 1} ${body * 0.58} ${W - 1} ${body * 0.72}V${body}Z" fill="#2f2a27" stroke="#171311" stroke-width="1.5"/>` +
+          `<path d="M${W * 0.12} ${kb - 6}L${W * 0.3} ${body * 0.2}" stroke="#5a524d" stroke-width="1.2" stroke-linecap="round"/>` +
+          `<rect x="${W * 0.28}" y="${kb - 9}" width="${W * 0.44}" height="4" rx="1" fill="#4a433f"/>`;
+      }
+      // The keyboard: white keys with black keys in groups of two and three.
+      s += `<rect x="3" y="${kb}" width="${W - 6}" height="12" rx="1.5" fill="#fbfaf6" stroke="#171311" stroke-width="1"/>`;
+      const n = Math.floor((W - 6) / 4);
+      for (let i = 1; i < n; i++) if ([1, 2, 4, 5, 6].includes(i % 7)) s += `<rect x="${3 + i * 4 - 1.2}" y="${kb}" width="2.4" height="7" fill="#171311"/>`;
+      // The bench, padded, in front of the keys.
+      const bw = Math.min(W * 0.62, 72);
+      s += `<rect x="${(W - bw) / 2}" y="${H - bh - 1}" width="${bw}" height="${bh}" rx="4" fill="#3f3633" stroke="#171311" stroke-width="1.2"/>` +
+        `<rect x="${(W - bw) / 2 + 4}" y="${H - bh + 3}" width="${bw - 8}" height="${bh - 8}" rx="3" fill="#6b5d55"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'chaise') {
+      // A long seat with a back along one side and a rolled arm at the head, a pillow, and buttons.
+      const ax = Math.min(18, W * 0.14), bk = Math.min(12, H * 0.22);
+      let tufts = '';
+      for (let x = ax + 16; x < W - 10; x += 22) tufts += `<circle cx="${x}" cy="${(bk + H) / 2}" r="1.2" fill="#8a7660"/>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${Math.min(14, H / 3)}" fill="#e9dcc6" stroke="#8a7660" stroke-width="1.5"/>` +
+        `<rect x="${ax - 2}" y="2" width="${W * 0.62}" height="${bk}" rx="${bk / 2}" fill="#dccbad" stroke="#8a7660" stroke-width="1"/>` +
+        `<rect x="2" y="2" width="${ax}" height="${H - 4}" rx="${ax / 2}" fill="#dccbad" stroke="#8a7660" stroke-width="1"/>` +
+        `<rect x="${ax + 3}" y="${bk + 3}" width="${W - ax - 8}" height="${H - bk - 7}" rx="6" fill="#f8f1e5" stroke="#8a7660" stroke-width="1"/>` + tufts +
+        `<rect x="${ax + 5}" y="${bk + 5}" width="22" height="${Math.min(22, H - bk - 12)}" rx="6" fill="#f2b8a2" stroke="#b96e52" stroke-width="1" transform="rotate(-10 ${ax + 16} ${(bk + H) / 2})"/></svg>`;
+    }
+    if (type === 'treadmill') {
+      // A belt with slats between two side rails, and the console with its screen at the front.
+      let slats = '';
+      for (let y = 36; y < H - 10; y += 8) slats += `M14 ${y}H${W - 14}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="6" fill="#d5d9de" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<rect x="12" y="30" width="${W - 24}" height="${H - 38}" rx="3" fill="#3f4448" stroke="#2b2f33" stroke-width="1"/>` +
+        `<path d="${slats}" stroke="#575d62" stroke-width="1"/>` +
+        `<rect x="3" y="20" width="6" height="${H * 0.5}" rx="3" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<rect x="${W - 9}" y="20" width="6" height="${H * 0.5}" rx="3" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<rect x="6" y="4" width="${W - 12}" height="18" rx="5" fill="#eceef1" stroke="#6b7079" stroke-width="1"/>` +
+        `<rect x="${W / 2 - 12}" y="8" width="24" height="10" rx="2" fill="#b7d3bf" stroke="#2d6b4f" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'exercise-bike') {
+      // Two feet on the floor, the frame between them, a flywheel and handlebars at the front, and the seat at the back.
+      const c = W / 2;
+      return open + `<rect x="1" y="4" width="${W - 2}" height="7" rx="3.5" fill="#6b7079"/>` +
+        `<rect x="1" y="${H - 11}" width="${W - 2}" height="7" rx="3.5" fill="#6b7079"/>` +
+        `<rect x="${c - 4}" y="8" width="8" height="${H - 16}" rx="3" fill="#c9ccd1" stroke="#6b7079" stroke-width="1"/>` +
+        `<ellipse cx="${c}" cy="${H * 0.3}" rx="7" ry="17" fill="#d5d9de" stroke="#6b7079" stroke-width="1.2"/>` +
+        `<path d="M5 ${H * 0.2}Q${c} ${H * 0.1} ${W - 5} ${H * 0.2}" fill="none" stroke="#3f4448" stroke-width="3.5" stroke-linecap="round"/>` +
+        `<rect x="1" y="${H * 0.47}" width="9" height="5" rx="2" fill="#3f4448"/><rect x="${W - 10}" y="${H * 0.5}" width="9" height="5" rx="2" fill="#3f4448"/>` +
+        `<path d="M${c - 9} ${H * 0.64}Q${c} ${H * 0.6} ${c + 9} ${H * 0.64}L${c + 4} ${H * 0.78}Q${c} ${H * 0.8} ${c - 4} ${H * 0.78}Z" fill="#3f4448" stroke="#2b2f33" stroke-width="1"/></svg>`;
+    }
+    if (type === 'yoga-mat') {
+      // A soft mat with a fine texture, rolled up a little at the top end.
+      let lines = '';
+      for (let y = 22; y < H - 6; y += 10) lines += `M6 ${y}H${W - 6}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#ddd2ec" stroke="#7a6a9a" stroke-width="1.3"/>` +
+        `<path d="${lines}" stroke="#cbbfe0" stroke-width=".8"/>` +
+        `<rect x="1" y="1" width="${W - 2}" height="12" rx="6" fill="#c7b8e0" stroke="#7a6a9a" stroke-width="1.1"/>` +
+        `<path d="M4 7H${W - 4}" stroke="#a796c4" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'dog-bed') {
+      // A bolster on three sides, a cushion that opens at the front, and a bone toy.
+      const r = Math.min(W, H) * 0.3, b = Math.min(10, Math.min(W, H) * 0.18);
+      const bx = W * 0.68, by = H * 0.62;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${r}" fill="#d9b48a" stroke="#7d5a3c" stroke-width="1.5"/>` +
+        `<rect x="${b}" y="${b}" width="${W - 2 * b}" height="${H - b - 3}" rx="${Math.max(3, r - b)}" fill="#f3e3cc" stroke="#7d5a3c" stroke-width="1"/>` +
+        `<g transform="rotate(-25 ${bx} ${by})"><rect x="${bx - 6}" y="${by - 1.6}" width="12" height="3.2" fill="#ffffff" stroke="#8a8f96" stroke-width=".7"/>` +
+        `<circle cx="${bx - 6}" cy="${by - 2}" r="2.2" fill="#ffffff" stroke="#8a8f96" stroke-width=".7"/><circle cx="${bx - 6}" cy="${by + 2}" r="2.2" fill="#ffffff" stroke="#8a8f96" stroke-width=".7"/>` +
+        `<circle cx="${bx + 6}" cy="${by - 2}" r="2.2" fill="#ffffff" stroke="#8a8f96" stroke-width=".7"/><circle cx="${bx + 6}" cy="${by + 2}" r="2.2" fill="#ffffff" stroke="#8a8f96" stroke-width=".7"/>` +
+        `<rect x="${bx - 6}" y="${by - 1}" width="12" height="2" fill="#ffffff"/></g></svg>`;
+    }
+    if (type === 'cat-bed') {
+      // A round bed with a soft rim, and a cat curled up asleep in it.
+      const c = W / 2, k = W / 36, f = 'fill="#b9b3ad" stroke="#6f6863" stroke-width=".9"';
+      return open + `<circle cx="${c}" cy="${c}" r="${c - 1}" fill="#f0cab5" stroke="#b96e52" stroke-width="1.4"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c - 6}" fill="#fbf3ea" stroke="#b96e52" stroke-width=".9"/>` +
+        `<g transform="translate(${c} ${c}) scale(${k})">` +
+        `<path d="M-8 6C-4 11 6 10 8 4" fill="none" stroke="#6f6863" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<path d="M-8 6C-4 11 6 10 8 4" fill="none" stroke="#b9b3ad" stroke-width="2" stroke-linecap="round"/>` +
+        `<ellipse cx="0" cy="0" rx="9" ry="7.5" ${f}/>` +
+        `<path d="M-9 -9L-8 -14L-4.5 -10.5Z" ${f}/><path d="M-2.5 -10.5L0 -14.5L1 -9.5Z" ${f}/>` +
+        `<circle cx="-4" cy="-6" r="5" ${f}/>` +
+        `<path d="M-6.5 -6Q-5.5 -5 -4.5 -6M-3.5 -6Q-2.5 -5 -1.5 -6" fill="none" stroke="#4d4743" stroke-width=".6" stroke-linecap="round"/></g></svg>`;
+    }
+    if (type === 'litter-box') {
+      // A box with a rim, litter inside, and a scoop resting on the side.
+      let dots = '';
+      for (let i = 0; i < 18; i++) dots += `<circle cx="${(7 + ((i * 0.618) % 1) * (W - 14)).toFixed(1)}" cy="${(7 + ((i * 0.754) % 1) * (H - 14)).toFixed(1)}" r=".9" fill="#c9b48e"/>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="4" fill="#c9d6dc" stroke="#5f7f8a" stroke-width="1.4"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2.5" fill="#efe3c8" stroke="#5f7f8a" stroke-width=".8"/>` + dots +
+        `<g transform="rotate(-20 ${W * 0.7} ${H * 0.45})"><rect x="${W * 0.7 - 5}" y="${H * 0.45 - 4}" width="10" height="8" rx="1.5" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8"/>` +
+        `<rect x="${W * 0.7 + 4}" y="${H * 0.45 - 1}" width="9" height="2.4" rx="1.2" fill="#f2b8a2" stroke="#b96e52" stroke-width=".8"/></g></svg>`;
     }
     if (type === 'bench') {
       // Wooden slats along the length, with a leg block at each end.
@@ -1111,8 +1269,8 @@
   const fillFor = (def, f) => (fillsOf(def).includes(f) ? f : fillsOf(def)[0]);
   // Round planters keep a circle when resized.
   // Round planters and round rugs keep a circle when resized.
-  const resizeMode = it => ((it.type === 'planter' && it.shape !== 'square') || ((it.type === 'rug' || it.type === 'bath-mat') && it.shape === 'round') ? 'uniform' : DEFS[it.type].resize);
-  const styleOf = (def, style) => (def.styles && def.styles[style] ? style : def.styles && Object.keys(def.styles)[0]);
+  const resizeMode = it => ((it.type === 'planter' && it.shape !== 'square') || ((it.type === 'rug' || it.type === 'bath-mat' || it.type === 'rect-table') && it.shape === 'round') ? 'uniform' : DEFS[it.type].resize);
+  const styleOf = (def, style) => (def.styles && def.styles[style] ? style : def.styles && (def.firstStyle || Object.keys(def.styles)[0]));
   function hrefFor(type, w, h, opts = {}) {
     const def = DEFS[type], style = opts.style;
     if (def.kind === 'shape') return dataUri(shapeSvg(type));
@@ -1970,8 +2128,11 @@
     $('#in-roof')?.addEventListener('change', e => edit(i => { i.roof = e.target.value; }));
     $('#in-shape')?.addEventListener('change', e => edit(i => {
       i.shape = e.target.value;
-      // A round bath mat is a typical 24 inches across.
+      // A round bath mat is a typical 24 inches across, and a round coffee table 36 inches.
       if (i.type === 'bath-mat' && i.shape === 'round') { i.h = i.w = 2; place(i, i.cx, i.cy); }
+      else if (i.type === 'rect-table' && i.shape === 'round') { i.h = i.w = 3; place(i, i.cx, i.cy); }
+      // A round coffee table that turns oval or rectangular goes back to 48 by 30 or 48 by 24 inches.
+      else if (i.type === 'rect-table' && i.w === i.h) { i.w = 4; i.h = i.shape === 'oval' ? 2.5 : 2; place(i, i.cx, i.cy); }
       else if (resizeMode(i) === 'uniform') { i.h = i.w = Math.max(i.w, i.h); place(i, i.cx, i.cy); }
       // A round bath mat that turns oval or rectangular goes back to the typical 34 by 21 inches.
       else if (i.type === 'bath-mat' && i.w === i.h) { i.w = 34 / 12; i.h = 21 / 12; place(i, i.cx, i.cy); }
