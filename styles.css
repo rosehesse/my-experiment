@@ -109,7 +109,8 @@ button.copy-btn { font-size: 13px; color: var(--ink-2); padding: 5px 10px; margi
 button.quiet { background: none; border-color: transparent; }
 button.quiet:hover { background: var(--card-hover); }
 button.clear-btn { font-size: 13px; color: var(--ink-2); padding: 5px 10px; margin-left: 6px; }
-button.clear-btn:hover { color: var(--danger); background: var(--card-hover); }
+button.clear-btn:hover:not(:disabled) { color: var(--danger); background: var(--card-hover); }
+button.clear-btn:disabled { opacity: .45; cursor: default; }
 .menu.primary > summary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .menu.primary > summary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
@@ -179,7 +180,7 @@ button.clear-btn:hover { color: var(--danger); background: var(--card-hover); }
 .card .name { font-size: 13px; font-weight: 500; margin-top: 6px; }
 
 /* Board */
-.board-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; row-gap: 8px; margin-bottom: 10px; }
 .history { display: flex; gap: 2px; }
 button.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* View toggles: a toggle that is on reads as selected, not as the main action. */
@@ -376,10 +377,44 @@ button.theme-toggle:hover svg, button.theme-toggle:focus-visible svg { transform
 
 /* Space switch: Garden or Home. The current space reads as selected. */
 .space-switch { display: flex; gap: 4px; padding: 4px; background: var(--bg); border-radius: 999px; margin-left: 24px; margin-right: auto; }
-.space-switch a { padding: 6px 16px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.space-switch a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px 6px 12px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+/* The sprout and the house wiggle on hover, like the sprout in the footer. */
+.space-icon { flex: none; transform-origin: 50% 100%; }
+.space-switch a:hover .space-icon, .space-switch a:focus-visible .space-icon { animation: wiggle .5s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .space-switch a .space-icon { animation: none !important; } }
 .space-switch a:hover { color: var(--ink); }
 html[data-space="garden"] .space-switch a[data-space="garden"],
 html[data-space="home"] .space-switch a[data-space="home"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 /* The sun view and tree fading are for the garden only. */
 html[data-space="home"] #trees, html[data-space="home"] #sun, html[data-space="home"] #sun-panel { display: none !important; }
 .compass-dial { cursor: pointer; }
+
+/* Floors in a Home plan: pills from the highest floor to the lowest, and a Floors menu with every other floor action. */
+.floor-bar { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.floor-bar[hidden] { display: none; }
+.floors { display: flex; align-items: center; gap: 4px; padding: 3px; background: var(--bg); border-radius: 999px; }
+.floor-pill { touch-action: none; user-select: none; }
+.floor-pill.dragging { position: relative; z-index: 2; cursor: grabbing; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); background: var(--panel); }
+input.floor-name { font-size: 13px; padding: 3px 10px; border-radius: 999px; min-height: 0; height: 26px; }
+/* The open floor's pill carries a caret: it opens the menu of actions for that floor. */
+.floor-bar { position: relative; }
+.floor-pill .caret { display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); }
+.floor-pop { right: auto; min-width: 0; }
+.floor-pop[hidden] { display: none; }
+.floor-solo { font-size: 13px; color: var(--ink-2); }
+.floor-solo:empty { display: none; }
+.floor-add > summary { font-size: 13px; padding: 4px 11px; border-radius: 999px; }
+.floor-add > summary::after { display: none; }
+.floor-add .menu-list { right: 0; }
+/* Show or hide the floor below. The label and the eye say what a click does. */
+button.eye-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 5px 10px; border-radius: 999px; }
+button.eye-btn svg { flex: none; }
+button.eye-btn:disabled { opacity: .45; cursor: default; }
+button.eye-btn[hidden] { display: none; }
+.menu-list button:disabled { opacity: .45; cursor: default; background: none; }
+.menu-list button.danger-item:not(:disabled):hover { color: var(--danger); }
+.floor-pill { border: 0; background: none; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ink-2); }
+.floor-pill:hover { color: var(--ink); background: none; }
+.floor-pill[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+@media print { .floor-below { display: none; } }
+.menu-note { margin: 4px 0 2px; padding: 6px 10px 2px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--ink-2); white-space: nowrap; }

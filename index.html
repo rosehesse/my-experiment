@@ -16,14 +16,14 @@
       document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=124">
+  <link rel="stylesheet" href="styles.css?v=152">
 </head>
 <body>
   <header class="appbar">
     <div class="brand"><img src="logo.svg?v=8" alt="" width="46" height="54"><div><h1>Good Measure</h1><p class="tagline">A little space for big ideas</p></div></div>
     <nav class="space-switch" aria-label="Space">
-      <a href="./" data-space="garden">Garden</a>
-      <a href="./?space=home" data-space="home">Home</a>
+      <a href="./" data-space="garden"><svg class="space-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 18V9" stroke="#2e6b3a" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M10 12C8 8 4 7.5 2.5 9C4 12 7.5 13 10 12Z" fill="#84ad45" stroke="#2e6b3a" stroke-width="1"/><path d="M10 9.5C11.5 5 15.5 4 17.5 5.5C16 9 12.5 10.5 10 9.5Z" fill="#84ad45" stroke="#2e6b3a" stroke-width="1"/></svg>Garden</a>
+      <a href="./?space=home" data-space="home"><svg class="space-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 9.5L10 3.5L17 9.5V17H3Z" fill="#f0cab5" stroke="#b96e52" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 17V12.5H12V17" fill="#6a9ea0" stroke="#b96e52" stroke-width="1.1" stroke-linejoin="round"/><path d="M1.8 10.2L10 3L18.2 10.2" fill="none" stroke="#c66234" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
     </nav>
     <div class="appbar-end">
       <button id="theme" class="theme-toggle" aria-label="Dark mode" aria-pressed="false" title="Dark mode"><svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
@@ -84,11 +84,30 @@
         <div class="history" role="group" aria-label="History">
           <button id="undo" class="quiet icon-btn" aria-label="Undo" title="Undo (Cmd+Z)"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4.5 3.5 8.5l4 4"/><path d="M3.5 8.5h8a5 5 0 0 1 0 10H9"/></svg></button>
           <button id="redo" class="quiet icon-btn" aria-label="Redo" title="Redo (Shift+Cmd+Z)"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12.5 4.5 4 4-4 4"/><path d="M16.5 8.5h-8a5 5 0 0 0 0 10H11"/></svg></button>
-          <button id="clear" class="quiet clear-btn">Clear board</button>
+          <button id="clear" class="quiet clear-btn" title="Remove every piece from every floor of this plan">Clear plan</button>
+        </div>
+        <div class="floor-bar" id="floor-bar" hidden>
+          <span class="floor-solo" id="floor-solo"></span>
+          <div class="floors" id="floors" role="group" aria-label="Floors"></div>
+          <div class="menu-list floor-pop" id="floor-pop" role="menu" hidden>
+            <button id="floor-rename" role="menuitem">Rename</button>
+            <button id="floor-walls" role="menuitem" title="Walls, windows, and stairs. The new floor goes on top.">Copy structural elements to new floor</button>
+            <hr>
+            <button id="floor-clear" role="menuitem">Clear this floor</button>
+            <button id="floor-delete" role="menuitem" class="danger-item">Delete this floor</button>
+          </div>
+          <details class="menu floor-add" id="floor-add">
+            <summary id="floor-add-btn" title="Add a floor">+</summary>
+            <div class="menu-list">
+              <button id="floor-top">Add a floor on top</button>
+              <button id="floor-below">Add a basement</button>
+            </div>
+          </details>
         </div>
         <div class="view-toggles" role="group" aria-label="View">
           <button id="trees" class="toggle" aria-pressed="false">Fade trees</button>
           <button id="sun" class="toggle" aria-pressed="false">Sun &amp; shade</button>
+          <button id="floor-ghost" class="quiet eye-btn" hidden></button>
         </div>
       </div>
       <div class="board-wrap">
@@ -132,9 +151,9 @@
     <p class="credit">Grown by <a href="https://rosehesse.com" target="_blank" rel="noopener">Rose</a> <span class="sprout" aria-hidden="true">🌱</span></p>
   </footer>
 
-  <script src="bed-art.js?v=124"></script>
-  <script src="sun.js?v=124"></script>
-  <script src="zip-lat.js?v=124"></script>
-  <script src="app.js?v=124"></script>
+  <script src="bed-art.js?v=152"></script>
+  <script src="sun.js?v=152"></script>
+  <script src="zip-lat.js?v=152"></script>
+  <script src="app.js?v=152"></script>
 </body>
 </html>

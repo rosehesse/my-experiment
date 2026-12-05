@@ -20,11 +20,13 @@
   const BED_POINTS = [[-5, 0], [-2.5, -3], [2.5, -2.5], [5, 0], [2.5, 2.5], [0, 1], [-2.5, 3]];
   const PATH_POINTS = [[-8, 2], [-3, 2], [3, -2], [8, -2]];
   const LAWN_POINTS = [[-7.5, -1], [-4, -3.5], [2, -4.5], [7, -2], [7, 2.5], [1, 4], [-4, 4.5]];
+  // A 6 x 4 ft pond, the same outline as the old pond art.
+  const POND_POINTS = [[-2.6, 0], [-1.9, -1.7], [0.4, -2], [2.8, -0.9], [2.6, 1.1], [0.6, 2], [-1.8, 1.6]];
   // Curved shapes with a closed outline. The others are open paths.
-  const CLOSED = new Set(['curved-bed', 'lawn']);
+  const CLOSED = new Set(['curved-bed', 'lawn', 'water-feature']);
   // Walls start as a closed 12 x 10 ft room. The last point sits on the first, and square line caps close the corner.
   const WALL_POINTS = [[-6, -5], [6, -5], [6, 5], [-6, 5], [-6, -5]];
-  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS, wall: WALL_POINTS, 'wall-run': [[-4, 0], [4, 0]] };
+  const SHAPE_POINTS = { 'curved-bed': BED_POINTS, 'curved-path': PATH_POINTS, lawn: LAWN_POINTS, 'water-feature': POND_POINTS, wall: WALL_POINTS, 'wall-run': [[-4, 0], [4, 0]] };
   // Point-based shapes made of straight runs with square corners.
   const SQUARE = new Set(['wall', 'wall-run']);
   // A room (closed walls) and a single wall share the wall art and settings. Add points to a single wall for a bay.
@@ -93,7 +95,8 @@
         styled('fire-pit', 'Fire pit', [['round', 'Round fire pit', 'round-fire-pit', 4, 4], ['square', 'Square fire pit', 'square-fire-pit', 4, 4]]),
         ['jacuzzi', 'Hot tub', 7.5, 7.5],
         ['lounging-blanket', 'Picnic blanket', 7, 5], ['sunbathing-towel', 'Beach towel', 6.5, 3],
-        { id: 'water-feature', name: 'Pond', w: 6, h: 4, resize: 'both', kind: 'image' },
+        { id: 'water-feature', name: 'Water feature', w: 6, h: 4, layer: 1, kind: 'shape' },
+        { id: 'rock', name: 'Rock', w: 2, h: 1.5, resize: 'both', kind: 'custom' },
       ],
     },
     {
@@ -154,14 +157,15 @@
       pieces: [
         sized('sofa', 'Sofa', 1, [['sofa', '3 seats, 84″', 84, 36], ['loveseat', 'Loveseat, 70″', 70, 36], ['large', '3 seats, 94″', 94, 36],
           ['corner', 'Sectional with chaise, 105″', 105, 70], ['single', 'Single seat, 35″', 35, 36]]),
-        ['lounge-chair', 'Armchair', 3, 3],
+        { id: 'lounge-chair', name: 'Armchair', w: 34 / 12, h: 34 / 12, kind: 'custom' },
         { id: 'ottoman', name: 'Ottoman', w: 2, h: 2, resize: 'both', kind: 'custom' },
         { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom' },
         { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
-        { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom' },
+        { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
         sized('fireplace', 'Fireplace', 1, [['48', '48″ wide', 48, 24], ['36', '36″ wide', 36, 24]]),
         { id: 'tv-console', name: 'TV console', w: 5, h: 1.5, resize: 'both', kind: 'custom' },
         { id: 'bookshelf', name: 'Bookshelf', w: 3, h: 1, resize: 'both', kind: 'custom' },
+        { id: 'shelves', name: 'Shelves', w: 3, h: 10 / 12, resize: 'both', kind: 'custom' },
         { id: 'house-plant', name: 'Plant', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
       ],
     },
@@ -183,7 +187,18 @@
         { id: 'closet', name: 'Closet', w: 4, h: 2, resize: 'both', kind: 'custom' },
         { id: 'wardrobe', name: 'Wardrobe', w: 4, h: 2, resize: 'both', kind: 'custom' },
         { id: 'desk', name: 'Desk', w: 4, h: 3, resize: 'both', kind: 'custom' },
-        sized('crib', 'Crib', 1, [['standard', 'Standard, 30″ × 54″', 30, 54], ['mini', 'Mini, 26″ × 40″', 26, 40]]),
+        sized('crib', 'Crib', 1, [['standard', 'Standard, 54″ × 30″', 54, 30], ['mini', 'Mini, 40″ × 26″', 40, 26]]),
+      ],
+    },
+    {
+      index: '', name: 'Bath & laundry',
+      pieces: [
+        { id: 'toilet', name: 'Toilet', w: 20 / 12, h: 30 / 12, kind: 'custom' },
+        { id: 'vanity', name: 'Vanity', w: 3, h: 21 / 12, resize: 'both', kind: 'custom' },
+        sized('tub', 'Tub', 1, [['60', 'Alcove, 60″ × 30″', 60, 30], ['66', 'Soaking, 66″ × 32″', 66, 32]]),
+        { id: 'shower', name: 'Shower', w: 3, h: 3, resize: 'both', kind: 'custom' },
+        { id: 'bath-mat', name: 'Bath mat', w: 34 / 12, h: 21 / 12, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
+        sized('laundry', 'Washer & dryer', 1, [['pair', 'Side by side, 54″', 54, 30], ['stacked', 'Stacked, 27″', 27, 30]]),
       ],
     },
     {
@@ -383,6 +398,7 @@
   }
 
   /* ---------- Generated art ---------- */
+  let clipCount = 0; // Each water feature needs its own clip path id.
   function shapeInner(type, pts, width, surface, bedFill) {
     if (WALLS.has(type)) {
       // A solid wall band. Square caps and miter joins keep every corner square, a closed room too.
@@ -392,6 +408,22 @@
     }
     if (type === 'lawn') {
       return `<path d="${pathD(pts, true)}" fill="url(#lawn)" stroke="#5f8f5a" stroke-width="2" stroke-linejoin="round"/>`;
+    }
+    if (type === 'water-feature') {
+      // Water with white ripples and a lily pad. The two .ripple rings animate on hover.
+      const b = ptsBox(pts), cx = (b.x0 + b.x1) / 2 * PX - (b.x1 - b.x0) * PX * 0.05, cy = (b.y0 + b.y1) / 2 * PX + (b.y1 - b.y0) * PX * 0.05;
+      const m = Math.min(b.x1 - b.x0, b.y1 - b.y0) * PX, lx = cx + (b.x1 - b.x0) * PX * 0.27, ly = cy - (b.y1 - b.y0) * PX * 0.2, lr = Math.min(10, m * 0.12);
+      const rings = [[0.19, 0.95, 1.6], [0.4, 0.75, 1.5], [0.6, 0.5, 1.4]]
+        .map(([f, o, w]) => `<ellipse cx="${cx}" cy="${cy}" rx="${m * f * 0.75}" ry="${m * f * 0.5}" fill="none" stroke="#ffffff" stroke-width="${w}" stroke-opacity="${o}" pointer-events="none"/>`).join('');
+      // The ripples and the lily pad are clipped to the water, so nothing floats past its edge.
+      const d = pathD(pts, true), id = `water-clip-${++clipCount}`;
+      return `<clipPath id="${id}"><path d="${d}"/></clipPath>` +
+        `<path d="${d}" fill="#C9E0E6" stroke="#5A8A96" stroke-width="2" stroke-linejoin="round"/>` +
+        `<g clip-path="url(#${id})">${rings}` +
+        `<ellipse cx="${lx}" cy="${ly}" rx="${lr}" ry="${lr * 0.7}" fill="#DAE8C6" stroke="#3E6E42" pointer-events="none"/>` +
+        `<path d="M${lx} ${ly}L${lx + lr * 0.8} ${ly - lr * 0.4}" stroke="#3E6E42" pointer-events="none"/>` +
+        [0, 1].map(() => `<ellipse class="ripple" cx="${cx}" cy="${cy}" rx="${m * 0.3}" ry="${m * 0.2}"/>`).join('') + '</g>' +
+        `<path d="${d}" fill="none" stroke="#5A8A96" stroke-width="2" stroke-linejoin="round" pointer-events="none"/>`;
     }
     if (type === 'curved-bed') {
       const k = FILLS[bedFill] ? bedFill : 'flowers';
@@ -514,7 +546,7 @@
         `<circle cx="${c - 6}" cy="${c + 3}" r="5" fill="#f0cab5" stroke="#b96e52"/>` +
         `<circle cx="${c + 10}" cy="${c - 5}" r="3.5" fill="#eceef1" stroke="#6b7079"/></svg>`;
     }
-    if (type === 'rect-table') {
+    if (type === 'rect-table' && SPACE !== 'home') {
       // A wood top with planks about every 5 in, the same look as the Figma coffee table.
       const n = Math.max(2, Math.round((H - 12) / 4.6));
       let planks = '';
@@ -570,11 +602,88 @@
       else s += fruitBowl(W / 2, top / 2);
       return open + s + '</svg>';
     }
+    if (type === 'toilet') {
+      // A tank at the back, and a bowl with a seat at the front.
+      return open + `<rect x="2" y="1" width="${W - 4}" height="${H * 0.26}" rx="3" fill="#ffffff" stroke="#6b7079" stroke-width="1.3"/>` +
+        `<rect x="${W / 2 - 4}" y="${H * 0.07}" width="8" height="3" rx="1.5" fill="#c9ccd1"/>` +
+        `<ellipse cx="${W / 2}" cy="${H * 0.58}" rx="${W / 2 - 3}" ry="${H * 0.38}" fill="#ffffff" stroke="#6b7079" stroke-width="1.3"/>` +
+        `<ellipse cx="${W / 2}" cy="${H * 0.62}" rx="${W / 2 - 9}" ry="${H * 0.27}" fill="#e3eef2" stroke="#6b7079" stroke-width=".9"/></svg>`;
+    }
+    if (type === 'vanity') {
+      // A wood cabinet with a stone top. One sink, or two when the vanity is 60 in wide or more.
+      const n = W >= 5 * PX ? 2 : 1;
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="3" y="3" width="${W - 6}" height="${H - 9}" rx="2" fill="#ece6da" stroke="#857b6a" stroke-width="1"/>`;
+      for (let k = 0; k < n; k++) {
+        const cx = W * (k + 0.5) / n, cy = (H - 6) / 2 + 2, rx = Math.min(14, W / n / 2 - 6), ry = Math.min(10, (H - 6) / 2 - 5);
+        s += `<ellipse cx="${cx}" cy="${cy + 1}" rx="${rx}" ry="${ry}" fill="#ffffff" stroke="#6b7079" stroke-width="1"/>` +
+          `<circle cx="${cx}" cy="${cy + 2}" r="1.6" fill="#c9ccd1"/>` +
+          `<path d="M${cx} 4V${cy - ry + 3}" stroke="#6b7079" stroke-width="1.6" stroke-linecap="round"/>`;
+      }
+      return open + s + '</svg>';
+    }
+    if (type === 'tub') {
+      // A rim around a deep basin, with the drain and the faucet at one end.
+      const soak = opts.style === '66';
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${soak ? H / 2 - 1 : 4}" fill="#ffffff" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="${soak ? H / 2 - 6 : 14}" fill="#d9e9ee" stroke="#6b7079" stroke-width="1"/>` +
+        `<circle cx="16" cy="${H / 2}" r="2.4" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M3 ${H / 2}H10" stroke="#6b7079" stroke-width="2" stroke-linecap="round"/>` +
+        `<path d="M${W * 0.45} ${H * 0.35}q8 -3 16 0M${W * 0.55} ${H * 0.62}q8 -3 16 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'shower') {
+      // A tiled floor, a drain in the middle, a shower head at the back, and a glass door at the front.
+      let tiles = '';
+      for (let x = 12; x < W - 4; x += 12) tiles += `M${x} 4V${H - 6}`;
+      for (let y = 12; y < H - 6; y += 12) tiles += `M4 ${y}H${W - 4}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#eef4f6" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<path d="${tiles}" stroke="#c9dbe1" stroke-width=".8"/>` +
+        `<circle cx="${W / 2}" cy="${H / 2}" r="3.2" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W / 2 - 1.8} ${H / 2}H${W / 2 + 1.8}M${W / 2} ${H / 2 - 1.8}V${H / 2 + 1.8}" stroke="#6b7079" stroke-width=".6"/>` +
+        `<circle cx="${W / 2}" cy="9" r="4.5" fill="#c9ccd1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W / 2} 2V5" stroke="#6b7079" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<path d="M3 ${H - 3}H${W - 3}" stroke="#8fb9c6" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'laundry') {
+      // White machines with controls along the back and a round door. Stacked shows the dryer on top.
+      const n = opts.style === 'stacked' ? 1 : 2, mw = W / n;
+      let s = '';
+      for (let k = 0; k < n; k++) {
+        const x = k * mw, cx = x + mw / 2, cy = H * 0.58, r = Math.min(mw, H) * 0.28;
+        s += `<rect x="${x + 1}" y="1" width="${mw - 2}" height="${H - 2}" rx="3" fill="#ffffff" stroke="#6b7079" stroke-width="1.3"/>` +
+          `<path d="M${x + 2} 10H${x + mw - 2}" stroke="#6b7079" stroke-width=".9"/>` +
+          `<circle cx="${x + 8}" cy="5.5" r="2.2" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".7"/>` +
+          `<rect x="${x + mw - 18}" y="4" width="10" height="3" rx="1" fill="#c9ccd1"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#eef1f4" stroke="#6b7079" stroke-width="1.1"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r * 0.62}" fill="#cfe3ea" stroke="#6b7079" stroke-width=".8"/>`;
+      }
+      if (n === 1) s += `<path d="M${W / 2 - 6} ${H - 6}H${W / 2 + 6}" stroke="#6b7079" stroke-width="1.4" stroke-linecap="round"/>`;
+      return open + s + '</svg>';
+    }
+    if (type === 'shelves') {
+      // An open wood shelf with a vase and a small plant.
+      const cy = H / 2, r = Math.min(7, H * 0.32);
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<path d="M4 ${H - 4}H${W - 4}" stroke="#cea475" stroke-width="1"/>`;
+      if (W > 30) s += `<circle cx="${W > 60 ? W * 0.3 : W / 2}" cy="${cy}" r="${r * 0.75}" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".9"/>` +
+        `<circle cx="${W > 60 ? W * 0.3 : W / 2}" cy="${cy}" r="${r * 0.3}" fill="#ffffff" stroke="#5f7f8a" stroke-width=".6"/>`;
+      if (W > 60) s += plantArt(W - 8 - r, cy, r);
+      return open + s + '</svg>';
+    }
     if (type === 'house-plant') {
       // The leaves of the garden planter without the pot, with a second, darker layer behind for fullness.
       return `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 48 48"><g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
         `<g transform="rotate(26 24 24) translate(24 24) scale(1.25) translate(-24 -24)" opacity=".9">${HOUSE_LEAVES.replace(/#F1F0E6|#D3E6B0/g, '#b7d3a0')}</g>` +
         `<g transform="translate(24 24) scale(1.35) translate(-24 -24)">${HOUSE_LEAVES}</g></g></svg>`;
+    }
+    if (type === 'rock') {
+      // A faceted boulder with a lit top, a shaded side, and a pebble beside it, drawn in a 48 x 36 box.
+      return `<svg xmlns="${NS}" width="${W}" height="${H}" viewBox="0 0 48 36" preserveAspectRatio="none">` +
+        '<path d="M3 23L6 12L15 5L28 3L38 6L45 15L44 25L35 32L20 33L9 30Z" fill="#cfccc4" stroke="#6f6b62" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<path d="M15 5L28 3L38 6L34 14L24 17L13 13Z" fill="#e6e4de" stroke="#6f6b62" stroke-width=".9" stroke-linejoin="round"/>' +
+        '<path d="M34 14L45 15L44 25L35 32L31 22Z" fill="#b9b5ab" stroke="#6f6b62" stroke-width=".9" stroke-linejoin="round"/>' +
+        '<path d="M24 17L31 22L35 32M13 13L6 12M24 17L20 33" fill="none" stroke="#8d897f" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M3 31L5 28.5L9 28.5L10.5 31L8 33.5L4.5 33.5Z" fill="#d9d6cf" stroke="#6f6b62" stroke-width=".8" stroke-linejoin="round"/></svg>';
     }
     if (type === 'sofa') {
       // Arms and a back cushion around tufted seat cushions, with two throw pillows, as in the floor plan sketches.
@@ -609,6 +718,50 @@
       else s += pillow(W / 2, bk + 12, 8, '#F0CAB5', '#B96E52');
       return open + s + '</svg>';
     }
+    if (type === 'lounge-chair') {
+      // A deep armchair in sage: a curved back, rolled arms with round fronts, a seat cushion, and a coral pillow.
+      const aw = Math.min(13, W * 0.2), bk = Math.min(15, H * 0.22);
+      return open +
+        `<path d="M1 ${H - 6}V12Q1 1 12 1H${W - 12}Q${W - 1} 1 ${W - 1} 12V${H - 6}Q${W - 1} ${H - 1} ${W - aw / 2} ${H - 1}Q${W - aw} ${H - 1} ${W - aw} ${H - 6}V${H - 8}H${aw}V${H - 6}Q${aw} ${H - 1} ${aw / 2} ${H - 1}Q1 ${H - 1} 1 ${H - 6}Z" fill="#cfe2c8" stroke="#4f7a4a" stroke-width="1.5" stroke-linejoin="round"/>` +
+        `<path d="M${aw} ${bk}Q${W / 2} ${bk - 7} ${W - aw} ${bk}" fill="none" stroke="#4f7a4a" stroke-width="1"/>` +
+        `<path d="M${aw / 2} ${bk + 2}V${H - 8}M${W - aw / 2} ${bk + 2}V${H - 8}" stroke="#a9c7a0" stroke-width="1" stroke-linecap="round"/>` +
+        `<rect x="${aw + 1}" y="${bk + 1}" width="${W - 2 * aw - 2}" height="${H - bk - 6}" rx="7" fill="#e6f0e1" stroke="#4f7a4a" stroke-width="1"/>` +
+        `<rect x="${W / 2 - 10}" y="${bk - 2}" width="20" height="14" rx="5" fill="#F0CAB5" stroke="#B96E52" stroke-width=".9" transform="rotate(-6 ${W / 2} ${bk + 5})"/>` +
+        `<path d="M${W / 2 - 5} ${bk + 5}H${W / 2 + 5}" stroke="#B96E52" stroke-width=".7" stroke-linecap="round" transform="rotate(-6 ${W / 2} ${bk + 5})"/></svg>`;
+    }
+    if (type === 'bath-mat' && (opts.shape === 'round' || opts.shape === 'oval')) {
+      // The same soft mat as an ellipse: a stitched border, and ribs clipped to the mat.
+      const cx = W / 2, cy = H / 2, id = `mat-clip-${++clipCount}`;
+      let ribs = '';
+      for (let x = 8; x < W - 6; x += 5) ribs += `M${x} 0V${H}`;
+      return open + `<clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${Math.max(1, cx - 9)}" ry="${Math.max(1, cy - 9)}"/></clipPath>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${cx - 1}" ry="${cy - 1}" fill="#dceee6" stroke="#5d8a7a" stroke-width="1.3"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(1, cx - 5)}" ry="${Math.max(1, cy - 5)}" fill="none" stroke="#8fb7a8" stroke-width=".9" stroke-dasharray="2.5 2"/>` +
+        `<path d="${ribs}" stroke="#bcdccf" stroke-width="1.4" stroke-linecap="round" clip-path="url(#${id})"/></svg>`;
+    }
+    if (type === 'bath-mat') {
+      // A soft mat with rounded corners, a stitched border, and ribs across it.
+      let ribs = '';
+      for (let x = 10; x < W - 8; x += 5) ribs += `M${x} 9V${H - 9}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="7" fill="#dceee6" stroke="#5d8a7a" stroke-width="1.3"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="4" fill="none" stroke="#8fb7a8" stroke-width=".9" stroke-dasharray="2.5 2"/>` +
+        `<path d="${ribs}" stroke="#bcdccf" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'rect-table' && SPACE === 'home') {
+      // A coffee table with a solid wood top, a soft grain, a stack of books, and a small vase on a tray.
+      const r = Math.min(10, Math.min(W, H) * 0.18);
+      let grain = '';
+      for (const f of [0.3, 0.52, 0.74]) grain += `M${r} ${H * f}Q${W * 0.35} ${H * f - 3} ${W * 0.6} ${H * f + 1}T${W - r} ${H * f - 1}`;
+      const bx = W * 0.24, by = H / 2, tx = W * 0.7;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="${r}" fill="#d9b48a" stroke="#7d5a3c" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="${Math.max(2, r - 3)}" fill="none" stroke="#b88d62" stroke-width=".9"/>` +
+        `<path d="${grain}" fill="none" stroke="#c49a6c" stroke-width=".8" stroke-linecap="round"/>` +
+        `<rect x="${bx - 10}" y="${by - 8}" width="20" height="15" rx="1.5" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".9" transform="rotate(-8 ${bx} ${by})"/>` +
+        `<rect x="${bx - 9}" y="${by - 6}" width="18" height="13" rx="1.5" fill="#f2b8a2" stroke="#b96e52" stroke-width=".9" transform="rotate(6 ${bx} ${by})"/>` +
+        `<rect x="${tx - 12}" y="${by - 8}" width="24" height="16" rx="4" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<circle cx="${tx - 4}" cy="${by}" r="4.5" fill="#ffffff" stroke="#6b7079" stroke-width=".8"/>` +
+        `<circle cx="${tx + 6}" cy="${by - 1}" r="2.5" fill="#f4d27a" stroke="#b98a2e" stroke-width=".7"/></svg>`;
+    }
     if (type === 'ottoman') {
       // A soft, tufted cushion in the sofa fabric.
       let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="8" fill="#e9dcc6" stroke="#8a7660" stroke-width="1.5"/>` +
@@ -616,6 +769,16 @@
       const cx = Math.max(1, Math.round(W / 24)), cy = Math.max(1, Math.round(H / 24));
       for (let i = 1; i <= cx; i++) for (let j = 1; j <= cy; j++) s += `<circle cx="${(W * i / (cx + 1)).toFixed(1)}" cy="${(H * j / (cy + 1)).toFixed(1)}" r="1.2" fill="#8a7660"/>`;
       return open + s + '</svg>';
+    }
+    if (type === 'rug' && (opts.shape === 'round' || opts.shape === 'oval')) {
+      // An ellipse with a border and a field of small diamonds, clipped to the inner field.
+      const b = Math.min(10, Math.min(W, H) / 6), cx = W / 2, cy = H / 2, id = `rug-clip-${++clipCount}`;
+      let dia = '';
+      for (let x = 12; x < W; x += 16) for (let y = 10; y < H; y += 14) dia += `M${x} ${y - 4}L${x + 4} ${y}L${x} ${y + 4}L${x - 4} ${y}Z`;
+      return open + `<clipPath id="${id}"><ellipse cx="${cx}" cy="${cy}" rx="${cx - b}" ry="${cy - b}"/></clipPath>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${cx - 1}" ry="${cy - 1}" fill="#f0cab5" stroke="#b96e52" stroke-width="1.2"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${cx - b}" ry="${cy - b}" fill="#fbf3ea" stroke="#b96e52" stroke-width=".9"/>` +
+        `<path d="${dia}" fill="#f6dccd" stroke="#d99a7f" stroke-width=".7" clip-path="url(#${id})"/></svg>`;
     }
     if (type === 'rug') {
       // A border, a field of small diamonds, and fringe at the two short ends.
@@ -947,7 +1110,8 @@
   const fillsOf = def => (Array.isArray(def.fills) ? def.fills : Object.keys(FILLS));
   const fillFor = (def, f) => (fillsOf(def).includes(f) ? f : fillsOf(def)[0]);
   // Round planters keep a circle when resized.
-  const resizeMode = it => (it.type === 'planter' && it.shape !== 'square' ? 'uniform' : DEFS[it.type].resize);
+  // Round planters and round rugs keep a circle when resized.
+  const resizeMode = it => ((it.type === 'planter' && it.shape !== 'square') || ((it.type === 'rug' || it.type === 'bath-mat') && it.shape === 'round') ? 'uniform' : DEFS[it.type].resize);
   const styleOf = (def, style) => (def.styles && def.styles[style] ? style : def.styles && Object.keys(def.styles)[0]);
   function hrefFor(type, w, h, opts = {}) {
     const def = DEFS[type], style = opts.style;
@@ -1031,6 +1195,14 @@
       it.type = 'curved-path';
       if (Array.isArray(it.pts)) it.pts = it.pts.map((p, k, a) => (k > 0 && k < a.length - 1 ? [p[0], p[1], 0] : [p[0], p[1]]));
     }
+    // The pond was a resizable picture. Now it is a shape with points, the same as a curved bed.
+    if (it.type === 'water-feature' && !Array.isArray(it.pts) && Number.isFinite(+it.w) && Number.isFinite(+it.h)) {
+      const t = (+it.rot || 0) * Math.PI / 180, sx = it.w / 6, sy = it.h / 4, cx = +it.cx || 0, cy = +it.cy || 0;
+      it.pts = POND_POINTS.map(([x, y]) => {
+        const a = x * sx, b = y * sy;
+        return [Math.round((cx + a * Math.cos(t) - b * Math.sin(t)) * 4) / 4, Math.round((cy + a * Math.sin(t) + b * Math.cos(t)) * 4) / 4];
+      });
+    }
     const r = RENAMED[it.type];
     if (r) {
       const wasRaised = it.type === 'growing-bed' && it.style === 'raised';
@@ -1051,7 +1223,21 @@
   }
 
   /* ---------- State ---------- */
-  const newPlan = () => (SPACE === 'home' ? { w: 30, h: 24, items: [] } : { w: 44, h: 30, items: [] });
+  // A plan has one or more floors. Garden plans always have one. Floors go from the lowest to the highest.
+  const MAIN_FLOOR = 'Main floor';
+  const newPlan = () => ({ ...(SPACE === 'home' ? { w: 30, h: 24 } : { w: 44, h: 30 }), floors: [{ name: MAIN_FLOOR, items: [] }], floor: 0 });
+  // Plans saved before floors had one list of items. That list becomes the main floor.
+  function normalizePlan(p) {
+    if (!Array.isArray(p.floors) || !p.floors.length) p.floors = [{ name: MAIN_FLOOR, items: Array.isArray(p.items) ? p.items : [] }];
+    delete p.items;
+    p.floors = p.floors.map(f => ({ name: String((f && f.name) || MAIN_FLOOR).slice(0, 24), items: Array.isArray(f && f.items) ? f.items : [] }));
+    p.floor = Math.min(Math.max(Math.round(+p.floor) || 0, 0), p.floors.length - 1);
+    soloMain(p);
+    return p;
+  }
+  // A plan with one floor calls it the main floor, unless you gave it your own name.
+  const AUTO_FLOOR = /^(\d+(st|nd|rd|th) floor|Basement|Lower floor|Floor \d+)$/;
+  function soloMain(p) { if (p.floors.length === 1 && AUTO_FLOOR.test(p.floors[0].name)) p.floors[0].name = MAIN_FLOOR; }
   let state = load() || { active: 'A', fadeTrees: false, plans: { A: newPlan(), B: newPlan() } };
   // Sun view settings. They stay in this browser and are not part of a plan.
   state.sun = Object.assign({ on: false, lat: 40, north: 0, date: null, minutes: 600 }, state.sun);
@@ -1061,7 +1247,9 @@
   let selectedPt = null;    // index of the selected point on a curved shape
   const undoStack = [], redoStack = [];
   const plan = () => state.plans[state.active];
-  const find = uid => plan().items.find(i => i.uid === uid);
+  const floorOf = (p = plan()) => p.floors[p.floor];
+  const allItems = (p = plan()) => p.floors.flatMap(f => f.items);
+  const find = uid => floorOf().items.find(i => i.uid === uid);
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   function load() {
@@ -1069,7 +1257,10 @@
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
       if (!(s && s.plans && s.plans.A && s.plans.B)) return null;
       // Drop pieces that no longer exist in the catalog.
-      for (const k of ['A', 'B']) s.plans[k].items = s.plans[k].items.map(migrate).filter(i => i && DEFS[i.type]);
+      for (const k of ['A', 'B']) {
+        normalizePlan(s.plans[k]);
+        for (const f of s.plans[k].floors) f.items = f.items.map(migrate).filter(i => i && DEFS[i.type]);
+      }
       return s;
     } catch { return null; }
   }
@@ -1280,7 +1471,7 @@
       el('rect', { width: p.w * PX, height: p.h * PX, fill: '#1d2b4a' }, host); // Night is blue.
       return;
     }
-    const d = p.items.flatMap(it => shadowPolys(it, sun))
+    const d = floorOf(p).items.flatMap(it => shadowPolys(it, sun))
       .map(poly => 'M' + poly.map(([x, y]) => `${(x * PX).toFixed(1)} ${(y * PX).toFixed(1)}`).join('L') + 'Z').join('');
     if (d) el('path', { d, fill: '#1f3a2e' }, host);
   }
@@ -1489,7 +1680,7 @@
     el('rect', { width: W, height: H, fill: 'url(#g5)' }, plotEl);
     el('rect', { x: .8, y: .8, width: W - 1.6, height: H - 1.6, fill: 'none', stroke: bc().border, 'stroke-width': 1.6 }, plotEl);
 
-    if (!p.items.length) {
+    if (!floorOf(p).items.length) {
       const t = el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', class: 'empty-hint' }, plotEl);
       t.textContent = 'Drag pieces here to start your plan';
       // A small sprout grows above the empty-board hint.
@@ -1500,8 +1691,14 @@
     }
 
     // Pieces are cropped at the board edge, so a tree or building can hang over it.
+    // The floor below shows faded, so that walls and stairs line up. It is not part of the image or the print.
+    if (p.floor > 0 && state.showBelow !== false) {
+      const below = el('g', { class: 'floor-below', 'clip-path': 'url(#plot-clip)', 'pointer-events': 'none', opacity: .25 }, plotEl);
+      const under = p.floors[p.floor - 1].items.map((it, i) => [it, i]).sort((a, b) => (DEFS[a[0].type].layer - DEFS[b[0].type].layer) || (a[1] - b[1]));
+      for (const [it] of under) { const g = pieceEl(it); g.removeAttribute('data-uid'); g.removeAttribute('class'); below.appendChild(g); }
+    }
     const layer = el('g', { id: 'pieces', 'clip-path': 'url(#plot-clip)' }, plotEl);
-    const order = p.items.map((it, i) => [it, i])
+    const order = floorOf(p).items.map((it, i) => [it, i])
       .sort((a, b) => (DEFS[a[0].type].layer - DEFS[b[0].type].layer) || (a[1] - b[1]));
     const tall = ([it]) => state.sun.on && heightOf(it) > 0;
     for (const o of order) if (!tall(o)) layer.appendChild(pieceEl(o[0]));
@@ -1530,11 +1727,8 @@
       g.setAttribute('transform', transformFor(it));
       el('image', { href: hrefFor(it.type, it.w, it.h, it), width: it.w * PX, height: it.h * PX, preserveAspectRatio: 'none' }, g);
       el('rect', { width: it.w * PX, height: it.h * PX, fill: 'transparent' }, g);
-      if (it.type === 'water-feature') {
-        g.classList.add('pond');
-        for (let i = 0; i < 2; i++) el('ellipse', { class: 'ripple', cx: it.w * PX * .45, cy: it.h * PX * .55, rx: it.w * PX * .14, ry: it.h * PX * .11 }, g);
-      }
     }
+    if (it.type === 'water-feature') g.classList.add('pond');
     const title = el('title', {}, g);
     title.textContent = it.label ? `${def.name}: ${it.label}` : def.name;
     return g;
@@ -1565,7 +1759,7 @@
     const host = board.querySelector('#labels');
     if (!host) return;
     host.textContent = '';
-    for (const it of plan().items) {
+    for (const it of floorOf().items) {
       if (!it.label) continue;
       const [cx, cy] = center(it);
       const t = el('text', { x: cx * PX, y: cy * PX + 4, 'text-anchor': 'middle', class: 'piece-label' }, host);
@@ -1625,6 +1819,7 @@
       '</div>' +
       `<p class="muted">${(p.w * p.h).toLocaleString()} sq ft</p>` +
       (selected && find(selected) ? '' : '<p class="tip">Select a piece on the board to rotate, resize, or label it.</p>');
+
     for (const id of ['plan-w', 'plan-h']) {
       $('#' + id).addEventListener('change', () => {
         const w = Math.round(+$('#plan-w').value), h = Math.round(+$('#plan-h').value);
@@ -1632,7 +1827,7 @@
         if (w === p.w && h === p.h) return;
         checkpoint();
         p.w = w; p.h = h;
-        for (const item of p.items) { const [cx, cy] = center(item); place(item, cx, cy); }
+        for (const item of allItems(p)) { const [cx, cy] = center(item); place(item, cx, cy); }
         save(); renderAll();
       });
     }
@@ -1664,7 +1859,7 @@
         Object.entries(SURFACES).map(([k, v]) => `<option value="${k}"${k === it.surface ? ' selected' : ''}>${v}</option>`).join('') +
         '</select></label>';
     } else if (resizeMode(it) === 'uniform') {
-      body = sizeInput('in-w', it.type === 'planter' || it.type === 'round-table' ? 'Diameter' : 'Spread', it.w, def) +
+      body = sizeInput('in-w', it.type === 'planter' || it.type === 'round-table' || SPACE === 'home' ? 'Diameter' : 'Spread', it.w, def) +
         (SPACE === 'home' ? '<p class="tip" id="unit-tip">Type inches or feet: 30, 30″, or 2′ 6″.</p>' : '');
     } else if (def.resize) {
       body = '<div class="pair">' +
@@ -1772,7 +1967,13 @@
     $('#in-roof')?.addEventListener('change', e => edit(i => { i.roof = e.target.value; }));
     $('#in-shape')?.addEventListener('change', e => edit(i => {
       i.shape = e.target.value;
-      if (resizeMode(i) === 'uniform') { i.h = i.w = Math.max(i.w, i.h); place(i, i.cx, i.cy); }
+      // A round bath mat is a typical 24 inches across.
+      if (i.type === 'bath-mat' && i.shape === 'round') { i.h = i.w = 2; place(i, i.cx, i.cy); }
+      else if (resizeMode(i) === 'uniform') { i.h = i.w = Math.max(i.w, i.h); place(i, i.cx, i.cy); }
+      // A round bath mat that turns oval or rectangular goes back to the typical 34 by 21 inches.
+      else if (i.type === 'bath-mat' && i.w === i.h) { i.w = 34 / 12; i.h = 21 / 12; place(i, i.cx, i.cy); }
+      // A round rug that turns oval gets a longer side, so the change shows.
+      else if (i.type === 'rug' && i.shape === 'oval' && i.w === i.h) { i.h = Math.round(i.w * 0.65 * 4) / 4; place(i, i.cx, i.cy); }
     }));
     $('#in-surface')?.addEventListener('change', e => edit(i => { i.surface = e.target.value; }));
     let cornerBefore = null;
@@ -1829,7 +2030,7 @@
     delete copy.locked; // A copy starts free to move.
     const [cx, cy] = center(it);
     place(copy, cx + 1, cy + 1);
-    plan().items.push(copy);
+    floorOf().items.push(copy);
     select(copy.uid);
     save(); renderAll();
     settle(copy.uid);
@@ -1857,7 +2058,7 @@
     if (!it || it.locked) return;
     const gone = board.querySelector(`[data-uid="${it.uid}"]`)?.cloneNode(true);
     checkpoint();
-    plan().items = plan().items.filter(i => i !== it);
+    floorOf().items = floorOf().items.filter(i => i !== it);
     select(null);
     save(); renderAll();
     shrinkAway(gone);
@@ -1874,7 +2075,7 @@
   }
   // Move an item one step in the stacking order (within its layer group).
   function reorder(dir) {
-    const items = plan().items, i = items.findIndex(x => x.uid === selected);
+    const items = floorOf().items, i = items.findIndex(x => x.uid === selected);
     if (i < 0) return;
     const j = dir > 0 ? items.length - 1 : 0;
     if (i === j) return;
@@ -1903,7 +2104,7 @@
       if (def.raisable) it.raised = false;
     }
     place(it, cx, cy);
-    plan().items.push(it);
+    floorOf().items.push(it);
     select(it.uid);
     save(); renderAll();
     settle(it.uid);
@@ -2141,13 +2342,15 @@
     const other = state.active === 'A' ? 'B' : 'A';
     $('#copy').textContent = `Copy to Plan ${other}`;
     // With no trees in the plan, the button has nothing to do.
-    const hasTrees = plan().items.some(i => DEFS[i.type].bigTree), faded = hasTrees && state.fadeTrees;
+    const hasTrees = floorOf().items.some(i => DEFS[i.type].bigTree), faded = hasTrees && state.fadeTrees;
     $('#trees').disabled = !hasTrees;
     $('#trees').setAttribute('aria-pressed', String(faded));
 
     $('#sun').setAttribute('aria-pressed', String(state.sun.on));
+    renderFloors();
     $('#undo').disabled = !undoStack.length;
     $('#redo').disabled = !redoStack.length;
+    $('#clear').disabled = !allItems(plan()).length;
     const p = plan();
   }
 
@@ -2228,7 +2431,7 @@
   };
   $('#copy').onclick = () => {
     const other = state.active === 'A' ? 'B' : 'A';
-    if (state.plans[other].items.length && !confirm(`Replace Plan ${other} with a copy of Plan ${state.active}? You can undo this.`)) return;
+    if (allItems(state.plans[other]).length && !confirm(`Replace Plan ${other} with a copy of Plan ${state.active}? You can undo this.`)) return;
     checkpoint();
     state.plans[other] = JSON.parse(JSON.stringify(plan()));
     state.active = other;
@@ -2236,15 +2439,244 @@
     save(); renderAll();
     toast(`Planted a copy in Plan ${other}. 🌱`);
   };
-  $('#clear').onclick = () => {
-    if (!plan().items.length) return;
-    if (!confirm(`Remove every piece from Plan ${state.active}? You can undo this.`)) return;
-    checkpoint();
-    plan().items = [];
+  /* ---------- Floors (Home only) ---------- */
+  // Floor controls sit above the board: a pill for each floor, from the highest on the left to the lowest.
+  // The open floor's pill opens a menu of its actions. The + menu adds a floor. Drag a pill to move the floor.
+  // A plan with one floor shows only its name and "Add a floor".
+  function renderFloors() {
+    const bar = $('#floor-bar'), ghost = $('#floor-ghost');
+    bar.hidden = SPACE !== 'home';
+    ghost.hidden = bar.hidden;
+    if (bar.hidden) return;
+    const p = plan(), solo = p.floors.length === 1;
+    closeFloorMenu(false);
+    // One floor: only its name and "Add a floor". The pills, the menu, and the switch come with the second floor.
+    $('#floor-solo').textContent = solo ? floorOf(p).name : '';
+    $('#floors').hidden = solo;
+    $('#floors').innerHTML = solo ? '' : p.floors.map((f, k) => k === p.floor
+      ? `<button type="button" class="floor-pill" data-floor="${k}" aria-pressed="true" aria-haspopup="menu" aria-expanded="false" title="Actions for this floor. Drag to move it up or down.">${esc(f.name)}<span class="caret" aria-hidden="true"></span></button>`
+      : `<button type="button" class="floor-pill" data-floor="${k}" aria-pressed="false" title="Open this floor. Drag to move it up or down.">${esc(f.name)}</button>`).reverse().join('');
+    const add = $('#floor-add-btn');
+    add.textContent = solo ? '+ Add a floor' : '+';
+    if (solo) add.removeAttribute('aria-label'); else add.setAttribute('aria-label', 'Add a floor');
+    $('#floor-below').textContent = p.floors.some(f => f.name === 'Basement') ? 'Add a floor at the bottom' : 'Add a basement';
+    ghost.hidden = solo;
+    // The button names what a click does. It is off when there is nothing below to show.
+    const below = p.floors[p.floor - 1], shown = state.showBelow !== false;
+    ghost.disabled = !below || !below.items.length;
+    ghost.title = !below ? 'The lowest floor has no floor below it.'
+      : !below.items.length ? `“${below.name}” is empty, so there is nothing to show.`
+      : `${shown ? 'Hide' : 'Show'} “${below.name}”, faded, under this floor.`;
+    ghost.innerHTML = `${shown ? EYE_OFF : EYE}<span>${shown ? 'Hide' : 'Show'} floor below</span>`;
+  }
+  // Eye icons for the show and hide button of the floor below.
+  const EYE = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/><path d="M3 3l14 14"/></svg>';
+  // The open floor's menu sits under its pill.
+  function openFloorMenu() {
+    const pill = $(`.floor-pill[data-floor="${plan().floor}"]`), pop = $('#floor-pop');
+    if (!pill) return;
+    $('#floor-delete').disabled = plan().floors.length < 2;
+    $('#floor-clear').disabled = !floorOf().items.length;
+    pop.style.left = `${pill.offsetLeft + pill.parentElement.offsetLeft}px`;
+    pop.hidden = false;
+    pill.setAttribute('aria-expanded', 'true');
+    pop.querySelector('button:not(:disabled)')?.focus();
+  }
+  function closeFloorMenu(refocus) {
+    const pop = $('#floor-pop');
+    if (pop.hidden) return;
+    pop.hidden = true;
+    const pill = $(`.floor-pill[data-floor="${plan().floor}"]`);
+    pill?.setAttribute('aria-expanded', 'false');
+    if (refocus) pill?.focus();
+  }
+  const toggleFloorMenu = () => $('#floor-pop').hidden ? openFloorMenu() : closeFloorMenu(true);
+  function goFloor(k) {
+    plan().floor = k;
     select(null);
     save(); renderAll();
-    toast(`Plan ${state.active} is fresh soil again. Press Undo to bring it back.`);
+  }
+  // A new floor above is named by its number: 2nd floor, 3rd floor, and so on. Floors below the main floor do not count.
+  const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  function upperName(p) {
+    const names = new Set(p.floors.map(f => f.name));
+    const below = p.floors.filter(f => /basement|lower/i.test(f.name)).length;
+    let n = p.floors.length - below + 1;
+    while (names.has(`${ordinal(n)} floor`)) n++;
+    return `${ordinal(n)} floor`;
+  }
+  const roomFull = p => { if (p.floors.length < 12) return false; toast('A plan can have up to 12 floors.'); return true; };
+  // The pieces that usually stack from floor to floor. Doors, openings, and furniture stay behind.
+  const STACKS = new Set(['wall', 'wall-run', 'window', 'stairs']);
+  function floorFromWalls() {
+    const p = plan(), f = floorOf(p);
+    if (roomFull(p)) return;
+    const items = JSON.parse(JSON.stringify(f.items.filter(i => STACKS.has(i.type)))).map(i => ({ ...i, uid: uid() }));
+    checkpoint();
+    const name = upperName(p);
+    p.floors.push({ name, items });
+    p.floor = p.floors.length - 1;
+    select(null);
+    save(); renderAll();
+    toast(items.length
+      ? `“${name}” starts with the walls, windows, and stairs of “${f.name}”.`
+      : `“${name}” is empty, because “${f.name}” has no walls, windows, or stairs.`);
+  }
+  function addFloor(below) {
+    const p = plan(), names = new Set(p.floors.map(f => f.name));
+    if (roomFull(p)) return;
+    let name = below ? (names.has('Basement') ? 'Lower floor' : 'Basement') : upperName(p);
+    if (names.has(name)) name = `Floor ${p.floors.length + 1}`;
+    checkpoint();
+    const at = below ? 0 : p.floors.length;
+    p.floors.splice(at, 0, { name, items: [] });
+    p.floor = at;
+    select(null);
+    save(); renderAll();
+    toast(below ? `Added “${name}” at the bottom.` : `Added “${name}” on top. The floor below shows faded, so you can line up walls and stairs.`);
+  }
+  function deleteFloor() {
+    const p = plan(), f = floorOf(p), n = f.items.length;
+    if (p.floors.length < 2) return;
+    if (n && !confirm(`Delete “${f.name}” and its ${n} piece${n === 1 ? '' : 's'}? You can undo this.`)) return;
+    checkpoint();
+    p.floors.splice(p.floor, 1);
+    p.floor = Math.max(0, p.floor - 1);
+    soloMain(p);
+    select(null);
+    save(); renderAll();
+    toast(`Deleted “${f.name}”. Press Undo to bring it back.`);
+  }
+  // Rename in place: the pill turns into a text field. Enter or a click elsewhere keeps the name. Escape cancels.
+  function renameFloor() {
+    const p = plan(), pill = $(`.floor-pill[data-floor="${p.floor}"]`);
+    if (!pill) return;
+    const input = document.createElement('input');
+    input.className = 'floor-name';
+    input.value = floorOf(p).name;
+    input.maxLength = 24;
+    input.setAttribute('aria-label', 'Floor name');
+    input.style.width = `${Math.max(80, pill.offsetWidth + 16)}px`;
+    pill.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = keep => {
+      if (done) return;
+      done = true;
+      const name = input.value.trim().slice(0, 24);
+      if (keep && name && name !== floorOf(p).name) { checkpoint(); floorOf(p).name = name; save(); }
+      renderToolbar();
+      $(`.floor-pill[data-floor="${p.floor}"]`)?.focus();
+    };
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+  // Move a floor from one place to another in the list (lowest first). The open floor stays open.
+  function moveFloor(from, to) {
+    const p = plan();
+    if (to === from || to < 0 || to >= p.floors.length) return;
+    checkpoint();
+    const open = p.floors[p.floor], [f] = p.floors.splice(from, 1);
+    p.floors.splice(to, 0, f);
+    p.floor = p.floors.indexOf(open);
+    save(); renderAll();
+    $(`.floor-pill[data-floor="${to}"]`)?.focus();
+  }
+
+  // Drag a pill left (higher) or right (lower). A press without a drag opens the floor, or opens the menu of the open floor.
+  let floorDrag = null;
+  $('#floors').addEventListener('pointerdown', e => {
+    const pill = e.target.closest('.floor-pill');
+    if (!pill || e.button !== 0) return;
+    floorDrag = { pill, k: +pill.dataset.floor, x: e.clientX, moved: false };
+    pill.setPointerCapture(e.pointerId);
+  });
+  $('#floors').addEventListener('pointermove', e => {
+    if (!floorDrag) return;
+    const dx = e.clientX - floorDrag.x;
+    if (!floorDrag.moved && Math.abs(dx) < 5) return;
+    floorDrag.moved = true;
+    floorDrag.pill.classList.add('dragging');
+    floorDrag.pill.style.transform = `translateX(${dx}px)`;
+  });
+  $('#floors').addEventListener('pointerup', e => {
+    if (!floorDrag) return;
+    const { pill, k, moved } = floorDrag;
+    floorDrag = null;
+    if (!moved) {
+      if (k === plan().floor) toggleFloorMenu(); else goFloor(k);
+      return;
+    }
+    // The drop place is the pill whose middle is nearest to the pointer. Pills show the highest floor first.
+    pill.style.transform = '';
+    const pills = [...$('#floors').querySelectorAll('.floor-pill')];
+    let best = pill, d = Infinity;
+    for (const q of pills) {
+      const r = q.getBoundingClientRect(), dist = Math.abs(e.clientX - (r.left + r.width / 2));
+      if (dist < d) { d = dist; best = q; }
+    }
+    pill.classList.remove('dragging');
+    moveFloor(k, +best.dataset.floor);
+  });
+  $('#floors').addEventListener('pointercancel', () => { if (floorDrag) { floorDrag.pill.style.transform = ''; floorDrag.pill.classList.remove('dragging'); floorDrag = null; } });
+  // Keyboard: Enter or Space opens or renames, the same as a click. Alt with an arrow key moves the floor.
+  $('#floors').addEventListener('keydown', e => {
+    const pill = e.target.closest('.floor-pill');
+    if (!pill) return;
+    const k = +pill.dataset.floor;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (k === plan().floor) toggleFloorMenu(); else goFloor(k); }
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); moveFloor(k, k + (e.key === 'ArrowLeft' ? 1 : -1)); }
+  });
+  $('#floor-top').onclick = () => addFloor(false);
+  $('#floor-below').onclick = () => addFloor(true);
+  $('#floor-rename').onclick = () => { closeFloorMenu(false); renameFloor(); };
+  $('#floor-walls').onclick = () => { closeFloorMenu(false); floorFromWalls(); };
+  $('#floor-clear').onclick = () => { closeFloorMenu(true); clearFloor(); };
+  $('#floor-delete').onclick = () => { closeFloorMenu(false); deleteFloor(); };
+  $('#floor-pop').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFloorMenu(true); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = [...$('#floor-pop').querySelectorAll('button:not(:disabled)')], i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('#floor-pop') && !e.target.closest('.floor-pill[aria-haspopup]')) closeFloorMenu(false);
+  });
+  $('#floor-ghost').onclick = () => {
+    state.showBelow = state.showBelow === false;
+    save(); renderToolbar(); renderBoard();
   };
+
+  function clearFloor() {
+    if (!floorOf().items.length) return;
+    const where = plan().floors.length > 1 ? `${floorOf().name} of Plan ${state.active}` : `Plan ${state.active}`;
+    if (!confirm(`Remove every piece from ${where}? You can undo this.`)) return;
+    checkpoint();
+    floorOf().items = [];
+    select(null);
+    save(); renderAll();
+    toast(plan().floors.length > 1 ? `${floorOf().name} is empty again. Press Undo to bring it back.` : `Plan ${state.active} is fresh soil again. Press Undo to bring it back.`);
+  }
+  // Clear plan removes every piece on every floor. The floors, their names, and the plan size stay.
+  function clearPlan() {
+    const p = plan(), n = p.floors.length;
+    if (!allItems(p).length) return;
+    const where = n > 2 ? `all ${n} floors of Plan ${state.active}` : n === 2 ? `both floors of Plan ${state.active}` : `Plan ${state.active}`;
+    if (!confirm(`Remove every piece from ${where}? You can undo this.`)) return;
+    checkpoint();
+    p.floors.forEach(f => { f.items = []; });
+    select(null);
+    save(); renderAll();
+    toast(`Plan ${state.active} is ${SPACE === 'garden' ? 'fresh soil' : 'empty'} again. Press Undo to bring it back.`);
+  }
+  $('#clear').onclick = clearPlan;
 
   // Menus in the toolbar close after a choice, on a click outside, or with Escape.
   const menus = [...document.querySelectorAll('details.menu')];
@@ -2263,6 +2695,7 @@
     const clone = board.cloneNode(true);
     boardMode = null; renderBoard();
     clone.querySelector('#selection')?.remove();
+    clone.querySelector('.floor-below')?.remove();
     clone.querySelector('.empty-hint')?.remove();
     if (state.fadeTrees) clone.querySelectorAll('.big-tree').forEach(n => n.setAttribute('opacity', '0.22'));
     for (const img of clone.querySelectorAll('image')) {
@@ -2330,8 +2763,15 @@
   async function pipe(bytes, stream) {
     return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
   }
+  // The saved form of a plan. A plan with one floor keeps the older form with one list of items, so older copies of the app can open it.
+  function planFields(p) {
+    const strip = items => items.map(({ uid: _u, ...rest }) => rest);
+    return p.floors.length > 1
+      ? { w: p.w, h: p.h, floors: p.floors.map(f => ({ name: f.name, items: strip(f.items) })) }
+      : { w: p.w, h: p.h, items: strip(p.floors[0].items) };
+  }
   async function encodePlan(p) {
-    const json = JSON.stringify({ v: 1, w: p.w, h: p.h, items: p.items.map(({ uid: _u, ...rest }) => rest) });
+    const json = JSON.stringify({ v: 1, ...planFields(p) });
     return toB64Url(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
   }
   async function decodePlan(s) {
@@ -2340,12 +2780,18 @@
   }
   // Check plan data from a link, a file, or a template. Unknown fields are dropped and numbers are clamped.
   function cleanPlan(d) {
-    if (!(d && d.v === 1 && Array.isArray(d.items))) throw new Error('Not a plan');
+    if (!(d && d.v === 1 && (Array.isArray(d.items) || Array.isArray(d.floors)))) throw new Error('Not a plan');
     const w = Math.min(Math.max(Math.round(+d.w) || 44, 5), 200), h = Math.min(Math.max(Math.round(+d.h) || 30, 5), 200);
     // Rebuild each item from known fields only, with numbers checked.
     const num = (v, lo, hi, dflt) => (Number.isFinite(+v) ? Math.min(Math.max(+v, lo), hi) : dflt);
+    // A plan file has one list of items, or a list of floors that each have one.
+    const floorsIn = Array.isArray(d.floors) ? d.floors.filter(f => f && Array.isArray(f.items)).slice(0, 12) : [{ name: MAIN_FLOOR, items: d.items }];
+    if (!floorsIn.length) throw new Error('Not a plan');
+    const floors = floorsIn.map(f => ({ name: String(f.name || MAIN_FLOOR).slice(0, 24), items: cleanItems(f.items) }));
+    return { w, h, floors, floor: 0 };
+    function cleanItems(list) {
     const items = [];
-    for (const raw of d.items.slice(0, 500)) {
+    for (const raw of list.slice(0, 500)) {
       const i = migrate(raw);
       const def = i && DEFS[i.type];
       if (!def) continue;
@@ -2380,7 +2826,8 @@
       if (i.locked === true) base.locked = true;
       items.push(base);
     }
-    return { w, h, items };
+    return items;
+    }
   }
 
   function toast(msg) {
@@ -2392,7 +2839,7 @@
   }
 
   $('#share').onclick = async () => {
-    if (!plan().items.length) { toast('Plant a few pieces before you share this plan.'); return; }
+    if (!allItems().length) { toast('Plant a few pieces before you share this plan.'); return; }
     const url = `${location.origin}${location.pathname}${location.search}#plan=${await encodePlan(plan())}`;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -2438,7 +2885,7 @@
   function offerPlan(data, title, done) {
     incoming = data;
     incomingDone = done;
-    incomingHad = plan().items.length;
+    incomingHad = allItems().length;
     if (!incomingHad) { applyIncoming(); closeIncoming(); return; }
     const n = incomingHad;
     $('#shared-title').textContent = title;
@@ -2458,8 +2905,7 @@
   /* ---------- Plan files and templates ---------- */
   // A plan file is the plan as JSON. A template is the same data with a name, kept in this browser.
   const TEMPLATE_KEY = SPACE === 'home' ? 'good-measure-home-templates' : 'garden-planner-templates';
-  const planData = (p, kind, name) => ({ app: 'good-measure', space: SPACE, kind, v: 1, ...(name ? { name } : {}), w: p.w, h: p.h,
-    items: p.items.map(({ uid: _u, ...rest }) => rest) });
+  const planData = (p, kind, name) => ({ app: 'good-measure', space: SPACE, kind, v: 1, ...(name ? { name } : {}), ...planFields(p) });
   const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan';
   function downloadJson(name, data) {
     const a = document.createElement('a');
@@ -2481,7 +2927,7 @@
     renderTemplates();
     return true;
   }
-  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const ICON_DOWN = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5v9M6 9l4 4 4-4M4 16.5h12"/></svg>';
   const ICON_X = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>';
   function renderTemplates() {
@@ -2527,7 +2973,7 @@
   });
   $('#save-template').onclick = () => {
     fileMenu.open = false;
-    if (!plan().items.length) { toast('Place a few pieces first, for example the lot and the buildings. Then save them as a template.'); return; }
+    if (!allItems().length) { toast('Place a few pieces first, for example the lot and the buildings. Then save them as a template.'); return; }
     const name = (window.prompt('Name this template. For example: Client A, base layout', '') || '').trim().slice(0, 40);
     if (!name) return;
     if (addTemplate(name, plan())) toast(`Saved the template “${name}”. Start a plan from it in File > New from template.`);
