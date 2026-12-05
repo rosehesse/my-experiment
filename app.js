@@ -213,6 +213,7 @@
       pieces: [
         { id: 'counter', name: 'Counter', w: 6, h: 25 / 12, resize: 'both', kind: 'custom' },
         { id: 'island', name: 'Island', w: 6, h: 4, resize: 'both', kind: 'custom' },
+        { id: 'butcher-block', name: 'Butcher block', w: 4, h: 2, resize: 'both', kind: 'custom' },
         sized('sink', 'Sink', 2, [['single', 'Single bowl, 30″', 30, 22], ['double', 'Double bowl, 33″', 33, 22]]),
         sized('range', 'Range', 2, [['30', '30″, 4 burners', 30, 26], ['36', '36″, 6 burners', 36, 26]]),
         { ...sized('fridge', 'Fridge', 1, [['30', '30″', 30, 30], ['33', '33″', 33, 30], ['36', '36″ French door', 36, 30]]), shallow: 25 },
@@ -241,7 +242,7 @@
       pieces: [
         ['standing-adult', 'Standing', 2, 1.75], ['walking-adult', 'Walking', 2, 3.25], ['seated-upright', 'Sitting', 2, 2.75],
         ['sitting-cross-legged', 'Cross-legged', 2.75, 2.75], ['sunbathing', 'Lying down', 6, 2.75], ['reclining-in-hammock', 'Stretching out', 5.5, 2.5],
-        ['walking-child', 'Child', 1.5, 2.5],
+        ['walking-child', 'Child', 1.5, 2.5], ['cellist', 'Cellist', 2.5, 3.5], ['drummer', 'Drummer with drums', 5, 4.5],
       ].map(([id, name, w, h]) => ({ id, name, w, h, layer: 4, kind: 'image' })),
     },
   ];
@@ -633,6 +634,19 @@
       if (type === 'counter') s += `<rect x="1" y="1" width="${W - 2}" height="3.5" fill="#d6cdbb" stroke="#857b6a" stroke-width="1"/>`;
       else s += fruitBowl(W / 2, top / 2);
       return open + s + '</svg>';
+    }
+    if (type === 'butcher-block') {
+      // A wood top made of glued strips that run the long way, in alternate tones.
+      const long = W >= H, n = Math.max(4, Math.round((long ? H : W) / 6));
+      let strips = '';
+      for (let k = 0; k < n; k++) {
+        const a = 2 + k * ((long ? H : W) - 4) / n, b = ((long ? H : W) - 4) / n;
+        const fill = ['#d9a86c', '#c98f55', '#e2b77e', '#cf9a60'][k % 4];
+        strips += long ? `<rect x="2" y="${a.toFixed(1)}" width="${W - 4}" height="${b.toFixed(1)}" fill="${fill}"/>`
+          : `<rect x="${a.toFixed(1)}" y="2" width="${b.toFixed(1)}" height="${H - 4}" fill="${fill}"/>`;
+      }
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#c98f55" stroke="#7a5332" stroke-width="1.5"/>` +
+        strips + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="none" stroke="#7a5332" stroke-width="1.5"/></svg>`;
     }
     if (type === 'toilet') {
       // A tank at the back, and a bowl with a seat at the front.
@@ -1568,7 +1582,7 @@
     fence: 6, building: 12, greenhouse: 8, tree: 25, bush: 4, hedge: 4,
     planter: 2, bin: 3.5, pergola: 9, trellis: 6, 'chicken-coop': 5, 'dog-house': 3, 'ac-unit': 3, 'rain-barrel': 3.5, beehive: 2.5,
     parasol: 8, 'swing-set': 8, slide: 6, trampoline: 3, car: 5.5,
-    'standing-adult': 5.5, 'walking-adult': 5.5, 'walking-child': 3.5, 'kneeling-gardener': 3, 'seated-upright': 4,
+    'standing-adult': 5.5, 'walking-adult': 5.5, 'walking-child': 3.5, 'kneeling-gardener': 3, 'seated-upright': 4, cellist: 4, drummer: 4,
   };
   // Pieces with a raised canopy: the shadow starts at these fractions of the height.
   const CANOPY = { tree: [0.3, 1], parasol: [0.8, 0.9], pergola: [0.85, 1] };
