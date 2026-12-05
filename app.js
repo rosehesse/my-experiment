@@ -151,6 +151,7 @@
         { id: 'window', name: 'Window', w: 3, h: 0.5, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom' },
         { id: 'opening', name: 'Opening', w: 3, h: 0.5, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom' },
         { id: 'stairs', name: 'Stairs', w: 3, h: 10, resize: 'both', layer: 1, kind: 'custom', unit: 'ft' },
+        { id: 'balcony', name: 'Balcony', w: 10, h: 5, resize: 'both', layer: 0, kind: 'custom' },
       ],
     },
     {
@@ -159,20 +160,34 @@
         sized('sofa', 'Sofa', 1, [['sofa', '3 seats, 84″', 84, 36], ['loveseat', 'Loveseat, 70″', 70, 36], ['large', '3 seats, 94″', 94, 36],
           ['corner', 'Sectional with chaise, 105″', 105, 70], ['single', 'Single seat, 35″', 35, 36]]),
         { id: 'lounge-chair', name: 'Armchair', w: 34 / 12, h: 34 / 12, kind: 'custom' },
+        // The depth includes the footrest, out, so that the plan keeps room for it.
+        { id: 'recliner', name: 'Recliner', w: 3, h: 5, kind: 'custom' },
         { id: 'chaise', name: 'Chaise lounge', w: 66 / 12, h: 30 / 12, resize: 'both', kind: 'custom' },
         { id: 'ottoman', name: 'Ottoman', w: 2, h: 2, resize: 'both', kind: 'custom' },
         { id: 'rect-table', name: 'Coffee table', w: 4, h: 2, resize: 'both', kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
         { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
         { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
+        { id: 'hearth-rug', name: 'Hearth rug', w: 5, h: 2.5, resize: 'both', layer: 0, kind: 'custom' },
         sized('fireplace', 'Fireplace', 1, [['48', '48″ wide', 48, 24], ['36', '36″ wide', 36, 24]]),
         { id: 'tv-console', name: 'TV console', w: 5, h: 1.5, resize: 'both', kind: 'custom' },
         // A TV on the wall. The size is the screen diagonal. The width is the real width of the set.
         sized('tv', 'TV', 3, [['55', '55″ screen, 48″ wide', 48, 4], ['43', '43″ screen, 38″ wide', 38, 4], ['65', '65″ screen, 57″ wide', 57, 4],
           ['75', '75″ screen, 66″ wide', 66, 4], ['85', '85″ screen, 75″ wide', 75, 4]]),
+        { id: 'media-shelf', name: 'Floating media shelf', w: 5, h: 1, resize: 'both', layer: 2, kind: 'custom' },
         { id: 'bookshelf', name: 'Bookshelf', w: 3, h: 1, resize: 'both', kind: 'custom' },
         { id: 'shelves', name: 'Shelves', w: 3, h: 10 / 12, resize: 'both', kind: 'custom' },
-        sized('piano', 'Piano', 1, [['grand', 'Grand, 58″ × 60″', 58, 76], ['baby', 'Baby grand, 56″ × 54″', 56, 70], ['upright', 'Upright, 58″ × 24″', 58, 40]]),
+        { id: 'console-table', name: 'Console table', w: 4, h: 15 / 12, resize: 'both', kind: 'custom' },
+        { id: 'window-seat', name: 'Window seat', w: 5, h: 21 / 12, resize: 'both', kind: 'custom' },
+        { id: 'floor-lamp', name: 'Floor lamp', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
         { id: 'house-plant', name: 'Plant', w: 1.5, h: 1.5, resize: 'uniform', kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Music',
+      pieces: [
+        sized('piano', 'Piano', 1, [['grand', 'Grand, 58″ × 60″', 58, 76], ['baby', 'Baby grand, 56″ × 54″', 56, 70], ['upright', 'Upright, 58″ × 24″', 58, 40]]),
+        { id: 'keyboard', name: 'Keyboard on a stand', w: 54 / 12, h: 14 / 12, kind: 'custom' },
+        { id: 'guitar', name: 'Guitar on a stand', w: 1.5, h: 2, kind: 'custom' },
       ],
     },
     {
@@ -192,9 +207,19 @@
         { id: 'nightstand', name: 'Nightstand', w: 22 / 12, h: 16 / 12, resize: 'both', kind: 'custom' },
         { id: 'dresser', name: 'Dresser', w: 5, h: 20 / 12, resize: 'both', kind: 'custom' },
         { id: 'closet', name: 'Closet', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'walk-in', name: 'Walk-in closet', w: 6, h: 6, resize: 'both', kind: 'custom' },
         { id: 'wardrobe', name: 'Wardrobe', w: 4, h: 2, resize: 'both', kind: 'custom' },
+      ],
+    },
+    {
+      index: '', name: 'Office & kids',
+      pieces: [
         { id: 'desk', name: 'Desk', w: 4, h: 3, resize: 'both', kind: 'custom' },
+        { id: 'office-chair', name: 'Office chair', w: 26 / 12, h: 26 / 12, kind: 'custom' },
         sized('crib', 'Crib', 1, [['standard', 'Standard, 54″ × 30″', 54, 30], ['mini', 'Mini, 40″ × 26″', 40, 26]]),
+        { id: 'changing-table', name: 'Changing table', w: 3, h: 20 / 12, resize: 'both', kind: 'custom' },
+        { id: 'bunk-bed', name: 'Bunk bed', w: 42 / 12, h: 80 / 12, kind: 'custom' },
+        { id: 'toy-chest', name: 'Toy chest', w: 3, h: 1.5, resize: 'both', kind: 'custom' },
       ],
     },
     {
@@ -202,10 +227,23 @@
       pieces: [
         { id: 'toilet', name: 'Toilet', w: 20 / 12, h: 30 / 12, kind: 'custom' },
         { id: 'vanity', name: 'Vanity', w: 3, h: 21 / 12, resize: 'both', kind: 'custom' },
-        sized('tub', 'Tub', 1, [['60', 'Alcove, 60″ × 30″', 60, 30], ['66', 'Soaking, 66″ × 32″', 66, 32]]),
+        sized('tub', 'Tub', 1, [['60', 'Alcove, 60″ × 30″', 60, 30], ['66', 'Soaking, 66″ × 32″', 66, 32], ['free', 'Freestanding, 67″ × 32″', 67, 32]]),
         { id: 'shower', name: 'Shower', w: 3, h: 3, resize: 'both', kind: 'custom' },
         { id: 'bath-mat', name: 'Bath mat', w: 34 / 12, h: 21 / 12, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
+        { id: 'linen-cabinet', name: 'Linen cabinet', w: 2, h: 16 / 12, resize: 'both', kind: 'custom' },
+        { id: 'towel-bar', name: 'Towel bar', w: 2, h: 4 / 12, resize: 'length', sizeLabel: 'Width', layer: 3, kind: 'custom' },
         sized('laundry', 'Washer & dryer', 1, [['pair', 'Side by side, 54″', 54, 30], ['stacked', 'Stacked, 27″', 27, 30]]),
+      ],
+    },
+    {
+      index: '', name: 'Entry & utility',
+      pieces: [
+        { id: 'shoe-bench', name: 'Shoe bench', w: 3, h: 14 / 12, resize: 'both', kind: 'custom' },
+        { id: 'coat-rack', name: 'Coat rack', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
+        { id: 'water-heater', name: 'Water heater', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
+        { id: 'furnace', name: 'Furnace', w: 22 / 12, h: 28 / 12, resize: 'both', kind: 'custom' },
+        // The panel on the wall, and the clear space that the electrical code asks for in front of it: 30 in wide and 36 in deep.
+        { id: 'electrical-panel', name: 'Electrical panel', w: 30 / 12, h: 40 / 12, kind: 'custom' },
       ],
     },
     {
@@ -213,11 +251,17 @@
       pieces: [
         { id: 'counter', name: 'Counter', w: 6, h: 25 / 12, resize: 'both', kind: 'custom' },
         { id: 'island', name: 'Island', w: 6, h: 4, resize: 'both', kind: 'custom' },
+        { id: 'peninsula', name: 'Peninsula', w: 6, h: 4, resize: 'both', kind: 'custom' },
         { id: 'butcher-block', name: 'Butcher block', w: 4, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'upper-cabinets', name: 'Upper cabinets', w: 6, h: 1, resize: 'both', layer: 3, kind: 'custom' },
+        { id: 'pantry', name: 'Pantry cabinet', w: 30 / 12, h: 2, resize: 'both', kind: 'custom' },
+        { id: 'bar-stool', name: 'Bar stool', w: 16 / 12, h: 16 / 12, kind: 'custom' },
         sized('sink', 'Sink', 2, [['single', 'Single bowl, 30″', 30, 22], ['double', 'Double bowl, 33″', 33, 22]]),
         sized('range', 'Range', 2, [['30', '30″, 4 burners', 30, 26], ['36', '36″, 6 burners', 36, 26]]),
         { ...sized('fridge', 'Fridge', 1, [['30', '30″', 30, 30], ['33', '33″', 33, 30], ['36', '36″ French door', 36, 30]]), shallow: 25 },
         sized('dishwasher', 'Dishwasher', 2, [['24', '24″', 24, 24], ['18', '18″ compact', 18, 24]]),
+        { id: 'wall-oven', name: 'Wall oven', w: 30 / 12, h: 25 / 12, kind: 'custom' },
+        { id: 'microwave', name: 'Microwave over range', w: 30 / 12, h: 16 / 12, layer: 3, kind: 'custom' },
       ],
     },
     {
@@ -614,10 +658,10 @@
         `<path d="${treads}" stroke="#b28964" stroke-width="1"/>` +
         `<path d="M${cx} ${H - 10}V12M${cx - 6} 20L${cx} 12L${cx + 6} 20" fill="none" stroke="#886649" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     }
-    if (type === 'counter' || type === 'island') {
+    if (type === 'counter' || type === 'island' || type === 'peninsula') {
       // A stone top with soft speckles. A counter has a backsplash along the back edge.
       // An island has chairs along the front, which stand out past the top, and a bowl of fruit.
-      const top = type === 'island' ? Math.max(PX, H - CHAIR_OUT) : H;
+      const seats = type !== 'counter', top = seats ? Math.max(PX, H - CHAIR_OUT) : H;
       let dots = '';
       for (let k = 0; k < Math.round(W * top / 90); k++) {
         // An even, random-looking spread (the R2 sequence), so the dots do not form lines.
@@ -625,7 +669,7 @@
         dots += `M${x.toFixed(1)} ${y.toFixed(1)}h${k % 3 ? '.01' : '1.4'}`;
       }
       let s = '';
-      if (type === 'island') {
+      if (seats) {
         const n = Math.max(1, Math.floor(W / (2 * PX)));
         for (let k = 0; k < n; k++) s += chairArt(W * (k + 0.5) / n, top + CHAIR_OUT - CHAIR_D / 2, 90);
       }
@@ -633,6 +677,8 @@
         `<path d="${dots}" stroke="#c4baa7" stroke-width="2" stroke-linecap="round"/>`;
       if (type === 'counter') s += `<rect x="1" y="1" width="${W - 2}" height="3.5" fill="#d6cdbb" stroke="#857b6a" stroke-width="1"/>`;
       else s += fruitBowl(W / 2, top / 2);
+      // A peninsula joins a wall or a counter at its left end.
+      if (type === 'peninsula') s += `<rect x="1" y="1" width="3.5" height="${top - 2}" fill="#d6cdbb" stroke="#857b6a" stroke-width="1"/>`;
       return open + s + '</svg>';
     }
     if (type === 'butcher-block') {
@@ -647,6 +693,282 @@
       }
       return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#c98f55" stroke="#7a5332" stroke-width="1.5"/>` +
         strips + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="none" stroke="#7a5332" stroke-width="1.5"/></svg>`;
+    }
+    if (type === 'balcony') {
+      // Deck boards, and a railing with posts on three sides. The open top edge meets the house.
+      let boards = '', posts = '';
+      for (let y = 8; y < H - 4; y += 8) boards += `M4 ${y}H${W - 4}`;
+      const pts = [[3, H - 3], [W - 3, H - 3]];
+      for (let y = 3; y < H - 20; y += 4 * PX) pts.push([3, y], [W - 3, y]);
+      for (let x = 4 * PX; x < W - 20; x += 4 * PX) pts.push([x, H - 3]);
+      for (const [x, y] of pts) posts += `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1" fill="#ffffff" stroke="#6b7079" stroke-width="1"/>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="#ead3ad" stroke="#886649" stroke-width="1"/>` +
+        `<path d="${boards}" stroke="#c9a87c" stroke-width=".9"/>` +
+        `<path d="M3 1V${H - 3}H${W - 3}V1" fill="none" stroke="#6b7079" stroke-width="2.6" stroke-linejoin="round"/>` + posts + '</svg>';
+    }
+    if (type === 'recliner') {
+      // A tan chair with the back and the footrest out. The footrest shows the room the chair needs when it reclines.
+      const aw = Math.min(13, W * 0.18), bodyH = Math.min(H * 0.64, 40 / 12 * PX);
+      return open + `<rect x="${aw + 3}" y="${bodyH - 4}" width="${W - 2 * aw - 6}" height="${H - bodyH + 2}" rx="7" fill="#f0dcc0" stroke="#8b5e3c" stroke-width="1.2"/>` +
+        `<path d="M${aw + 10} ${bodyH + 4}Q${W / 2} ${bodyH + 8} ${W - aw - 10} ${bodyH + 4}" fill="none" stroke="#d2b48f" stroke-width="1" stroke-linecap="round"/>` +
+        `<rect x="1" y="1" width="${W - 2}" height="${bodyH}" rx="11" fill="#dcb98f" stroke="#8b5e3c" stroke-width="1.5"/>` +
+        `<rect x="${aw}" y="5" width="${W - 2 * aw}" height="${Math.min(18, bodyH * 0.25)}" rx="7" fill="#e6c9a5" stroke="#8b5e3c" stroke-width="1"/>` +
+        `<rect x="${aw + 1}" y="${Math.min(18, bodyH * 0.25) + 7}" width="${W - 2 * aw - 2}" height="${bodyH - Math.min(18, bodyH * 0.25) - 10}" rx="7" fill="#f0dcc0" stroke="#8b5e3c" stroke-width="1"/>` +
+        `<path d="M${aw / 2} 16V${bodyH - 6}M${W - aw / 2} 16V${bodyH - 6}" stroke="#c49c70" stroke-width="1" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'hearth-rug') {
+      // A half-round rug. Its straight edge goes against the hearth.
+      return open + `<path d="M1 1H${W - 1}A${W / 2 - 1} ${H - 2} 0 0 1 1 1Z" fill="#f2d6b8" stroke="#b96e52" stroke-width="1.3"/>` +
+        `<path d="M9 1A${W / 2 - 9} ${H - 10} 0 0 0 ${W - 9} 1" fill="none" stroke="#c98f6a" stroke-width="1.6"/>` +
+        `<path d="M${W * 0.3} 1A${W * 0.2} ${H * 0.5} 0 0 0 ${W * 0.7} 1" fill="#e9c3a0" stroke="#c98f6a" stroke-width="1"/></svg>`;
+    }
+    if (type === 'media-shelf') {
+      // A slim wood shelf on the wall, with a soundbar, a game console, and a few books.
+      const cy = H / 2;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.3"/>` +
+        `<rect x="${W / 2 - Math.min(36, W * 0.3)}" y="${cy - 3}" width="${Math.min(72, W * 0.6)}" height="6" rx="3" fill="#3b3f45"/>` +
+        `<rect x="${W - 24}" y="${cy - 6}" width="14" height="12" rx="2" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+        `<rect x="8" y="${cy - 7}" width="4" height="14" rx=".8" fill="#f2b8a2" stroke="#b96e52" stroke-width=".7"/>` +
+        `<rect x="12.6" y="${cy - 7}" width="3.4" height="14" rx=".8" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".7"/></svg>`;
+    }
+    if (type === 'console-table') {
+      // A slim wood top with a lamp at one end and a tray for keys at the other.
+      const cy = H / 2, r = Math.min(10, H * 0.3);
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="2" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<circle cx="${8 + r}" cy="${cy}" r="${r}" fill="#fdf0c8" stroke="#b98a2e" stroke-width="1"/>` +
+        `<circle cx="${8 + r}" cy="${cy}" r="${r * 0.35}" fill="#f4d27a" stroke="#b98a2e" stroke-width=".8"/>` +
+        `<ellipse cx="${W - 20}" cy="${cy}" rx="10" ry="${Math.min(6, H * 0.22)}" fill="#eceef1" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W - 24} ${cy}l3 -2M${W - 18} ${cy + 1}l3 -2" stroke="#b98a2e" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'window-seat') {
+      // A built-in wood base with a long cushion and a pillow at each end.
+      const p = Math.min(18, H * 0.55);
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="6" fill="#cfe2d3" stroke="#4d8f6a" stroke-width="1"/>` +
+        `<path d="M${W * 0.33} 6V${H - 6}M${W * 0.66} 6V${H - 6}" stroke="#a9c7b0" stroke-width="1"/>` +
+        `<rect x="8" y="${H / 2 - p / 2}" width="${p}" height="${p}" rx="5" fill="#F0CAB5" stroke="#B96E52" stroke-width=".9" transform="rotate(-10 ${8 + p / 2} ${H / 2})"/>` +
+        `<rect x="${W - 8 - p}" y="${H / 2 - p / 2}" width="${p}" height="${p}" rx="5" fill="#fdf0c8" stroke="#b98a2e" stroke-width=".9" transform="rotate(8 ${W - 8 - p / 2} ${H / 2})"/></svg>`;
+    }
+    if (type === 'floor-lamp') {
+      // A soft pool of light around a round shade.
+      const c = W / 2;
+      return open + `<circle cx="${c}" cy="${c}" r="${c - 1}" fill="#fdf0c8" fill-opacity=".55"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c * 0.55}" fill="#fdf0c8" stroke="#b98a2e" stroke-width="1.2"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c * 0.2}" fill="#f4d27a" stroke="#b98a2e" stroke-width=".8"/></svg>`;
+    }
+    if (type === 'keyboard') {
+      // A black case with white keys along the front edge, and black keys in groups of two and three.
+      const kx = 6, kw = W - 12, ky = H * 0.38, kh = H - ky - 3, n = Math.round(kw / 3.6), ww = kw / n;
+      let lines = '', blacks = '';
+      for (let k = 1; k < n; k++) {
+        lines += `M${(kx + k * ww).toFixed(1)} ${ky}V${ky + kh}`;
+        if ([1, 2, 4, 5, 6].includes(k % 7)) blacks += `<rect x="${(kx + k * ww - ww * 0.3).toFixed(1)}" y="${ky}" width="${(ww * 0.6).toFixed(1)}" height="${(kh * 0.58).toFixed(1)}" fill="#2a2d31"/>`;
+      }
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#3b3f45" stroke="#1f2226" stroke-width="1.2"/>` +
+        `<rect x="${kx}" y="${ky}" width="${kw}" height="${kh}" fill="#ffffff" stroke="#1f2226" stroke-width=".8"/>` +
+        `<path d="${lines}" stroke="#9aa0a8" stroke-width=".5"/>` + blacks +
+        `<circle cx="12" cy="${ky / 2 + 1}" r="2" fill="#8a929b"/><circle cx="19" cy="${ky / 2 + 1}" r="2" fill="#8a929b"/>` +
+        `<rect x="${W / 2 - 10}" y="${ky / 2 - 2}" width="20" height="6" rx="1" fill="#6f8f7a"/></svg>`;
+    }
+    if (type === 'guitar') {
+      // A guitar that leans back on a stand, so its neck looks short. The stand legs show below the body.
+      const k = Math.min(W / 36, H / 48);
+      return open + `<g transform="translate(${(W - 36 * k) / 2} ${(H - 48 * k) / 2}) scale(${k.toFixed(3)})">` +
+        '<path d="M18 40L5 46.5M18 40L31 46.5" stroke="#3b3f45" stroke-width="2" stroke-linecap="round"/>' +
+        '<rect x="16.3" y="3" width="3.4" height="12" rx="1" fill="#6b4a2e" stroke="#3f2c1c" stroke-width=".8"/>' +
+        '<rect x="15" y=".8" width="6" height="5" rx="1.2" fill="#3f2c1c"/>' +
+        '<path d="M18 13C26 13 27 19 24.5 23C23.5 25 24 26 26 28C30 33 28 43 18 43C8 43 6 33 10 28C12 26 12.5 25 11.5 23C9 19 10 13 18 13Z" fill="#e0a868" stroke="#8b5e3c" stroke-width="1.1"/>' +
+        '<circle cx="18" cy="26" r="3.6" fill="#3f2c1c"/>' +
+        '<rect x="14" y="34" width="8" height="2.4" rx="1" fill="#6b4a2e"/>' +
+        '<path d="M17 4V35M19 4V35" stroke="#f1ecE0" stroke-width=".35"/></g></svg>';
+    }
+    if (type === 'walk-in') {
+      // Rods with clothes along the left and right walls, and shelves of folded clothes along the back.
+      const tones = [['#cfe2d3', '#4d8f6a'], ['#f2b8a2', '#b96e52'], ['#cfe3ea', '#5f7f8a'], ['#fdf0c8', '#b98a2e'], ['#eceef1', '#6b7079']];
+      const d = Math.min(2 * PX, W * 0.3), sd = Math.min(PX, H * 0.2);
+      let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#f3e6cf" stroke="#886649" stroke-width="1.5"/>`;
+      for (const x0 of [1, W - 1 - d]) {
+        s += `<rect x="${x0}" y="1" width="${d}" height="${H - 2}" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>`;
+        let k = x0 > 1 ? 2 : 0;
+        for (let y = sd + 6; y < H - 6; y += 7, k++) {
+          const [f, e] = tones[(k * 3) % tones.length];
+          s += `<rect x="${x0 + 4}" y="${y - 2.5}" width="${d - 8}" height="5" rx="2.5" fill="${f}" stroke="${e}" stroke-width=".8"/>`;
+        }
+        s += `<path d="M${x0 + d / 2} 4V${H - 4}" stroke="#6b7079" stroke-width="1.6" stroke-linecap="round"/>`;
+      }
+      s += `<rect x="${1 + d}" y="1" width="${W - 2 - 2 * d}" height="${sd}" fill="#e7cca0" stroke="#886649" stroke-width=".9"/>`;
+      let k = 0;
+      for (let x = 4 + d; x < W - d - 14; x += 14, k++) {
+        const [f, e] = tones[(k * 2 + 1) % tones.length];
+        s += `<rect x="${x}" y="4" width="11" height="${sd - 7}" rx="1.5" fill="${f}" stroke="${e}" stroke-width=".8"/>` +
+          `<path d="M${x + 1.5} ${4 + (sd - 7) / 2}H${x + 9.5}" stroke="${e}" stroke-width=".6"/>`;
+      }
+      return open + s + '</svg>';
+    }
+    if (type === 'office-chair') {
+      // A five-star base with casters, a seat, and a curved back. The seat faces down.
+      const c = W / 2, r = W / 2 - 3;
+      let legs = '', wheels = '';
+      for (let k = 0; k < 5; k++) {
+        const t = (k * 72 + 90) * Math.PI / 180, x = c + Math.cos(t) * r, y = c + Math.sin(t) * r;
+        legs += `M${c} ${c}L${x.toFixed(1)} ${y.toFixed(1)}`;
+        wheels += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#3b3f45"/>`;
+      }
+      return open + `<path d="${legs}" stroke="#5b6068" stroke-width="2.4" stroke-linecap="round"/>` + wheels +
+        `<rect x="${c - W * 0.3}" y="${c - W * 0.22}" width="${W * 0.6}" height="${W * 0.52}" rx="8" fill="#6b7079" stroke="#3b3f45" stroke-width="1.2"/>` +
+        `<rect x="${c - W * 0.24}" y="${c - W * 0.14}" width="${W * 0.48}" height="${W * 0.38}" rx="6" fill="#8a929b"/>` +
+        `<path d="M${c - W * 0.32} ${c - W * 0.26}Q${c} ${c - W * 0.42} ${c + W * 0.32} ${c - W * 0.26}" fill="none" stroke="#3b3f45" stroke-width="5.5" stroke-linecap="round"/>` +
+        `<path d="M${c - W * 0.32} ${c - W * 0.26}Q${c} ${c - W * 0.42} ${c + W * 0.32} ${c - W * 0.26}" fill="none" stroke="#6b7079" stroke-width="3" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'changing-table') {
+      // A wood top with a padded changing mat and a basket of diapers.
+      const pw = W * 0.62;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="5" y="4" width="${pw}" height="${H - 8}" rx="6" fill="#cfe3ea" stroke="#5f7f8a" stroke-width="1"/>` +
+        `<rect x="10" y="9" width="${pw - 10}" height="${H - 18}" rx="4" fill="#e7f1f4" stroke="#5f7f8a" stroke-width=".8"/>` +
+        `<rect x="${pw + 9}" y="6" width="${W - pw - 14}" height="${H - 12}" rx="3" fill="#f3e6cf" stroke="#886649" stroke-width=".9"/>` +
+        `<path d="M${pw + 13} ${H / 2 - 4}H${W - 9}M${pw + 13} ${H / 2 + 1}H${W - 9}M${pw + 13} ${H / 2 + 6}H${W - 9}" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'bunk-bed') {
+      // The top bunk seen from above: a guard rail along one side, a ladder on the other, a pillow, and a blue quilt.
+      const lh = Math.min(48, H * 0.3);
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="9" y="5" width="${W - 15}" height="${H - 10}" rx="4" fill="#fbf8f2" stroke="#b8ad9c" stroke-width="1"/>` +
+        `<rect x="${W / 2 - 16}" y="10" width="32" height="18" rx="6" fill="#ffffff" stroke="#9aa0a8" stroke-width="1"/>` +
+        `<rect x="9" y="38" width="${W - 15}" height="${H - 43}" rx="3" fill="#cfe3ea" stroke="#5f7f8a" stroke-width="1"/>` +
+        `<rect x="9" y="38" width="${W - 15}" height="10" rx="3" fill="#b5d3de" stroke="#5f7f8a" stroke-width="1"/>` +
+        `<rect x="1" y="1" width="6" height="${H - 2}" rx="2" fill="#cea475" stroke="#886649" stroke-width="1"/>` +
+        `<rect x="${W - 7}" y="${H * 0.5}" width="6" height="${lh}" rx="1.5" fill="#cea475" stroke="#886649" stroke-width="1"/>` +
+        `<path d="M${W - 7} ${H * 0.5 + lh * 0.25}h6M${W - 7} ${H * 0.5 + lh * 0.5}h6M${W - 7} ${H * 0.5 + lh * 0.75}h6" stroke="#886649" stroke-width="1"/></svg>`;
+    }
+    if (type === 'toy-chest') {
+      // A wood chest with a lid, a handle at each end, and a ball and blocks on top.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="3" fill="#cfe2d3" stroke="#4d8f6a" stroke-width="1.5"/>` +
+        `<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="2" fill="#e3efe5" stroke="#4d8f6a" stroke-width=".9"/>` +
+        `<path d="M1 ${H / 2 - 4}V${H / 2 + 4}M${W - 1} ${H / 2 - 4}V${H / 2 + 4}" stroke="#4d8f6a" stroke-width="3" stroke-linecap="round"/>` +
+        `<circle cx="${W * 0.3}" cy="${H / 2}" r="${Math.min(7, H * 0.22)}" fill="#f2b8a2" stroke="#b96e52" stroke-width=".9"/>` +
+        `<path d="M${W * 0.3 - 5} ${H / 2}H${W * 0.3 + 5}" stroke="#ffffff" stroke-width="1.4"/>` +
+        `<rect x="${W * 0.6}" y="${H / 2 - 6}" width="8" height="8" rx="1" fill="#f4d27a" stroke="#b98a2e" stroke-width=".8"/>` +
+        `<rect x="${W * 0.6 + 6}" y="${H / 2 - 1}" width="8" height="8" rx="1" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".8" transform="rotate(14 ${W * 0.6 + 10} ${H / 2 + 3})"/></svg>`;
+    }
+    if (type === 'linen-cabinet') {
+      // A wood cabinet with stacks of folded towels on top.
+      const tw = Math.min(16, W * 0.32), th = H - 14;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 10}" rx="1" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` +
+        `<rect x="${W * 0.3 - tw / 2}" y="7" width="${tw}" height="${th}" rx="2" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".9"/>` +
+        `<path d="M${W * 0.3 - tw / 2 + 2} ${7 + th / 2}H${W * 0.3 + tw / 2 - 2}" stroke="#5f7f8a" stroke-width=".6"/>` +
+        `<rect x="${W * 0.7 - tw / 2}" y="7" width="${tw}" height="${th}" rx="2" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W * 0.7 - tw / 2 + 2} ${7 + th / 2}H${W * 0.7 + tw / 2 - 2}" stroke="#9aa0a8" stroke-width=".6"/>` +
+        `<path d="M${W / 2} ${H - 6}V${H - 1}" stroke="#886649" stroke-width="1"/></svg>`;
+    }
+    if (type === 'towel-bar') {
+      // A bar on the wall with a towel folded over it.
+      return open + `<path d="M2 ${H / 2}H${W - 2}" stroke="#6b7079" stroke-width="2" stroke-linecap="round"/>` +
+        `<rect x="${W * 0.15}" y="1" width="${W * 0.7}" height="${H - 2}" rx="1.5" fill="#cfe3ea" stroke="#5f7f8a" stroke-width=".9"/></svg>`;
+    }
+    if (type === 'shoe-bench') {
+      // Shoes peek out from under the front edge of a cushioned bench.
+      const bh = H - 6, tones = [['#3b3f45', '#1f2226'], ['#f2b8a2', '#b96e52'], ['#cfe3ea', '#5f7f8a'], ['#e7cca0', '#886649']];
+      let shoes = '', k = 0;
+      for (let x = 10; x < W - 10; x += 13, k++) {
+        const [f, e] = tones[k % tones.length];
+        shoes += `<ellipse cx="${x}" cy="${H - 5}" rx="3" ry="4" fill="${f}" stroke="${e}" stroke-width=".8"/><ellipse cx="${x + 6}" cy="${H - 5}" rx="3" ry="4" fill="${f}" stroke="${e}" stroke-width=".8"/>`;
+      }
+      return open + shoes + `<rect x="1" y="1" width="${W - 2}" height="${bh}" rx="3" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${bh - 6}" rx="5" fill="#cfe2d3" stroke="#4d8f6a" stroke-width="1"/>` +
+        `<path d="M${W / 2} 6V${bh - 1}" stroke="#a9c7b0" stroke-width="1"/></svg>`;
+    }
+    if (type === 'coat-rack') {
+      // Coats hang around a center pole, seen from above.
+      const c = W / 2, tones = [['#5f7f8a', '#3f5a63'], ['#f2b8a2', '#b96e52'], ['#cfe2d3', '#4d8f6a'], ['#e7cca0', '#886649']];
+      let coats = '';
+      for (let k = 0; k < 4; k++) {
+        const a = k * 90 + 20, t = a * Math.PI / 180, x = c + Math.cos(t) * c * 0.48, y = c + Math.sin(t) * c * 0.48;
+        const [f, e] = tones[k];
+        coats += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(c * 0.42).toFixed(1)}" ry="${(c * 0.2).toFixed(1)}" transform="rotate(${a + 90} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${f}" stroke="${e}" stroke-width=".9"/>`;
+      }
+      return open + `<circle cx="${c}" cy="${c}" r="${c - 1}" fill="none" stroke="#b8ad9c" stroke-width="1" stroke-dasharray="3 3"/>` + coats +
+        `<circle cx="${c}" cy="${c}" r="4" fill="#cea475" stroke="#886649" stroke-width="1"/></svg>`;
+    }
+    if (type === 'water-heater') {
+      // A round white tank, with a hot pipe and a cold pipe on top.
+      const c = W / 2;
+      return open + `<circle cx="${c}" cy="${c}" r="${c - 1}" fill="#f4f5f6" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c * 0.62}" fill="none" stroke="#c9ccd1" stroke-width="1"/>` +
+        `<circle cx="${c - c * 0.32}" cy="${c - c * 0.2}" r="3.2" fill="#f2b8a2" stroke="#b96e52" stroke-width="1"/>` +
+        `<circle cx="${c + c * 0.32}" cy="${c - c * 0.2}" r="3.2" fill="#cfe3ea" stroke="#5f7f8a" stroke-width="1"/>` +
+        `<circle cx="${c}" cy="${c + c * 0.3}" r="2.4" fill="#c9ccd1" stroke="#6b7079" stroke-width=".9"/></svg>`;
+    }
+    if (type === 'furnace') {
+      // A steel cabinet with the supply duct on top and vents along the front.
+      const dw = W * 0.6;
+      let vents = '';
+      for (let x = 8; x < W - 6; x += 4) vents += `M${x} ${H - 9}V${H - 4}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#dfe2e5" stroke="#5b6068" stroke-width="1.5"/>` +
+        `<rect x="${(W - dw) / 2}" y="6" width="${dw}" height="${H * 0.55}" rx="1" fill="#c3c8cd" stroke="#5b6068" stroke-width="1"/>` +
+        `<path d="M${(W - dw) / 2} 6L${(W + dw) / 2} ${6 + H * 0.55}M${(W + dw) / 2} 6L${(W - dw) / 2} ${6 + H * 0.55}" stroke="#8a929b" stroke-width=".8"/>` +
+        `<path d="${vents}" stroke="#5b6068" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'electrical-panel') {
+      // The panel on the wall at the top, and a dashed area in front of it that must stay clear.
+      const pw = Math.min(28, W - 4), ph = 8;
+      let breakers = '';
+      for (let x = (W - pw) / 2 + 4; x < (W + pw) / 2 - 2; x += 3.5) breakers += `M${x} 3V${ph - 1}`;
+      return open + `<rect x="1" y="${ph}" width="${W - 2}" height="${H - ph - 1}" fill="#fdf0c8" fill-opacity=".5" stroke="#b98a2e" stroke-width="1.2" stroke-dasharray="5 3"/>` +
+        `<path d="M${W / 2} ${ph + 12}L${W / 2 - 7} ${ph + 24}H${W / 2 + 7}Z" fill="#f4d27a" stroke="#b98a2e" stroke-width="1" stroke-linejoin="round"/>` +
+        `<path d="M${W / 2 + 1} ${ph + 15}L${W / 2 - 2} ${ph + 20}H${W / 2 + 1}L${W / 2 - 1} ${ph + 23}" fill="none" stroke="#8a6a2a" stroke-width=".9" stroke-linejoin="round"/>` +
+        `<rect x="${(W - pw) / 2}" y="1" width="${pw}" height="${ph}" rx="1" fill="#c3c8cd" stroke="#5b6068" stroke-width="1.2"/>` +
+        `<path d="${breakers}" stroke="#5b6068" stroke-width="1"/></svg>`;
+    }
+    if (type === 'upper-cabinets') {
+      // Cabinets on the wall, above the counter. A dashed outline keeps the counter below in view.
+      let seams = '';
+      const n = Math.max(1, Math.round(W / (1.5 * PX)));
+      for (let k = 1; k < n; k++) seams += `M${(W * k / n).toFixed(1)} 3V${H - 3}`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#f3e6cf" fill-opacity=".45" stroke="#886649" stroke-width="1.4" stroke-dasharray="5 3"/>` +
+        `<path d="${seams}" stroke="#886649" stroke-width=".9" stroke-dasharray="3 3"/></svg>`;
+    }
+    if (type === 'pantry') {
+      // A tall wood cabinet with two doors, and jars on the top shelf.
+      const cy = (H - 6) / 2 + 2, r = Math.min(5, H * 0.14);
+      let jars = '';
+      for (let k = 0; k < 3; k++) jars += `<circle cx="${W * (k + 1) / 4}" cy="${cy}" r="${r}" fill="${['#fdf0c8', '#f2b8a2', '#cfe2d3'][k]}" stroke="${['#b98a2e', '#b96e52', '#4d8f6a'][k]}" stroke-width=".9"/>`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#e7cca0" stroke="#886649" stroke-width="1.5"/>` +
+        `<rect x="4" y="4" width="${W - 8}" height="${H - 10}" rx="1" fill="#fcefd7" stroke="#886649" stroke-width=".9"/>` + jars +
+        `<path d="M${W / 2} ${H - 6}V${H - 1}" stroke="#886649" stroke-width="1"/></svg>`;
+    }
+    if (type === 'bar-stool') {
+      // A round wood seat inside a footrest ring.
+      const c = W / 2;
+      return open + `<circle cx="${c}" cy="${c}" r="${c - 1.5}" fill="none" stroke="#6b7079" stroke-width="1.8"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c * 0.72}" fill="#e7cca0" stroke="#886649" stroke-width="1.2"/>` +
+        `<circle cx="${c}" cy="${c}" r="${c * 0.45}" fill="none" stroke="#cea475" stroke-width="1"/></svg>`;
+    }
+    if (type === 'wall-oven') {
+      // A steel cabinet with a dark window in the door and a handle along the front.
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#dfe2e5" stroke="#5b6068" stroke-width="1.5"/>` +
+        `<rect x="7" y="6" width="${W - 14}" height="${H - 17}" rx="2" fill="#4a4f56" stroke="#5b6068" stroke-width="1"/>` +
+        `<path d="M10 9H${W * 0.45}" stroke="#8a929b" stroke-width="1" stroke-linecap="round"/>` +
+        `<path d="M9 ${H - 5}H${W - 9}" stroke="#5b6068" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'microwave') {
+      // A steel box on the wall above the range, with a dark window and a keypad.
+      const kw = Math.min(14, W * 0.25);
+      let keys = '';
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) keys += `M${W - kw - 4 + kw * (c + 1) / 3} ${8 + (H - 16) * r / 2}h.01`;
+      return open + `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="2" fill="#dfe2e5" stroke="#5b6068" stroke-width="1.5"/>` +
+        `<rect x="5" y="5" width="${W - kw - 12}" height="${H - 10}" rx="2" fill="#4a4f56"/>` +
+        `<rect x="${W - kw - 4}" y="5" width="${kw}" height="${H - 10}" rx="1.5" fill="#eceef1" stroke="#5b6068" stroke-width=".8"/>` +
+        `<path d="${keys}" stroke="#5b6068" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'tub' && opts.style === 'free') {
+      // An oval tub that stands on its own, with a floor faucet at one end.
+      return open + `<ellipse cx="${W / 2}" cy="${H / 2}" rx="${W / 2 - 1}" ry="${H / 2 - 1}" fill="#ffffff" stroke="#6b7079" stroke-width="1.5"/>` +
+        `<ellipse cx="${W / 2}" cy="${H / 2}" rx="${W / 2 - 7}" ry="${H / 2 - 7}" fill="#d9e9ee" stroke="#6b7079" stroke-width="1"/>` +
+        `<circle cx="${W / 2 + W / 2 - 20}" cy="${H / 2}" r="2.4" fill="#ffffff" stroke="#6b7079" stroke-width=".9"/>` +
+        `<path d="M${W * 0.4} ${H * 0.38}q8 -3 16 0M${W * 0.5} ${H * 0.62}q8 -3 16 0" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/></svg>`;
     }
     if (type === 'toilet') {
       // A tank at the back, and a bowl with a seat at the front.
