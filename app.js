@@ -168,6 +168,7 @@
         { id: 'round-table', name: 'Side table', w: 2, h: 2, resize: 'uniform', kind: 'custom' },
         { id: 'rug', name: 'Rug', w: 8, h: 5, resize: 'both', layer: 0, kind: 'custom', shapes: { rect: 'Rectangle', round: 'Round', oval: 'Oval' } },
         { id: 'hearth-rug', name: 'Hearth rug', w: 5, h: 2.5, resize: 'both', layer: 0, kind: 'custom' },
+        { id: 'sheepskin', name: 'Sheepskin rug', w: 3, h: 2, resize: 'both', layer: 0, kind: 'custom' },
         sized('fireplace', 'Fireplace', 1, [['48', '48″ wide', 48, 24], ['36', '36″ wide', 36, 24]]),
         { id: 'tv-console', name: 'TV console', w: 5, h: 1.5, resize: 'both', kind: 'custom' },
         // A TV on the wall. The size is the screen diagonal. The width is the real width of the set.
@@ -715,6 +716,19 @@
         `<rect x="${aw}" y="5" width="${W - 2 * aw}" height="${Math.min(18, bodyH * 0.25)}" rx="7" fill="#e6c9a5" stroke="#8b5e3c" stroke-width="1"/>` +
         `<rect x="${aw + 1}" y="${Math.min(18, bodyH * 0.25) + 7}" width="${W - 2 * aw - 2}" height="${bodyH - Math.min(18, bodyH * 0.25) - 10}" rx="7" fill="#f0dcc0" stroke="#8b5e3c" stroke-width="1"/>` +
         `<path d="M${aw / 2} 16V${bodyH - 6}M${W - aw / 2} 16V${bodyH - 6}" stroke="#c49c70" stroke-width="1" stroke-linecap="round"/></svg>`;
+    }
+    if (type === 'sheepskin') {
+      // A soft cream pelt with four rounded legs, a short neck, and a tail, with curls of fleece.
+      // The outline is drawn in a 100 x 66 box and stretched to fit the piece.
+      const pelt = 'M8 33C6 27 9 24 14 23C12 16 6 8 3 5C10 4 18 9 24 14C40 9 60 9 76 14C82 9 90 4 97 5C94 10 88 17 86 23' +
+        'C92 27 95 31 98 33C95 35 92 39 86 43C88 49 94 56 97 61C90 62 82 57 76 52C60 57 40 57 24 52C18 57 10 62 3 61C6 56 12 49 14 43C9 42 6 39 8 33Z';
+      let curls = '';
+      for (let k = 0; k < Math.round(W * H / 140); k++) {
+        const x = W * (0.2 + ((k * 0.7548777 + 0.31) % 1) * 0.58), y = H * (0.25 + ((k * 0.5698403 + 0.17) % 1) * 0.5);
+        curls += `M${x.toFixed(1)} ${y.toFixed(1)}q2 -3 4 0`;
+      }
+      return open + `<path d="${pelt}" transform="scale(${(W / 100).toFixed(3)} ${(H / 66).toFixed(3)})" fill="#f7f1e3" stroke="#b8ad9c" stroke-width="1.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` +
+        `<path d="${curls}" fill="none" stroke="#ddd3bf" stroke-width="1" stroke-linecap="round"/></svg>`;
     }
     if (type === 'hearth-rug') {
       // A half-round rug. Its straight edge goes against the hearth.
